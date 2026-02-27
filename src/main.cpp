@@ -5,7 +5,7 @@
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
-    app.setApplicationName(QStringLiteral("rPPG NurseStation"));
+    QApplication::setApplicationName(QStringLiteral("rPPG NurseStation"));
 
     MainWindow mainWindow;
     AppController controller(&mainWindow);

@@ -105,15 +105,15 @@ void HomePage::onRoomsReady(const QString &wardCode, const QVector<Room> &rooms)
         m_emptyHint->hide();
     }
 
-    if (rooms.isEmpty()) {
+    if (rooms.isEmpty() && m_emptyHint) {
         m_emptyHint->setText(QStringLiteral("当前病区暂无病房数据"));
         m_emptyHint->show();
         return;
     }
 
     // 重新移除底部弹簧（后面会重新添加）
-    auto *stretchItem = m_contentLayout->itemAt(m_contentLayout->count() - 1);
-    if (stretchItem && stretchItem->spacerItem()) {
+    if (auto *stretchItem = m_contentLayout->itemAt(m_contentLayout->count() - 1);
+        stretchItem && stretchItem->spacerItem()) {
         m_contentLayout->removeItem(stretchItem);
         delete stretchItem;
     }

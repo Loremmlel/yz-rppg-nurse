@@ -4,12 +4,13 @@
 
 AppController::AppController(MainWindow *mainWindow, QObject *parent)
     : QObject(parent)
-    , m_mainWindow(mainWindow)
-    , m_nam(std::make_unique<QNetworkAccessManager>(this))
-    , m_wardService(std::make_unique<WardService>(m_nam.get(), this)) {}
+      , m_mainWindow(mainWindow)
+      , m_nam(std::make_unique<QNetworkAccessManager>(this))
+      , m_wardService(std::make_unique<WardService>(m_nam.get(), this)) {
+}
 
 void AppController::init() {
-    auto *home = m_mainWindow->homePage();
+    const auto *home = m_mainWindow->homePage();
 
     // WardService → HomePage：数据就绪后更新 UI
     connect(m_wardService.get(), &WardService::wardListReady,
@@ -28,4 +29,3 @@ void AppController::init() {
     // 启动后立即获取病区列表
     m_wardService->fetchWardList();
 }
-
