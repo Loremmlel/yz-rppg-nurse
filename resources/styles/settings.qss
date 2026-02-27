@@ -1,0 +1,76 @@
+/* ============================================================
+ * 设置页样式
+ * ============================================================ */
+
+/* ---------- 分组框 ---------- */
+QGroupBox {
+    background-color: #FFFFFF;
+    border: 1px solid #DEE2E6;
+    border-radius: 10px;
+    padding: 24px 20px 20px 20px;
+    margin-top: 12px;
+    font-size: 14px;
+    font-weight: bold;
+    color: #212529;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 16px;
+    padding: 0 8px;
+    background-color: #FFFFFF;
+    color: #212529;
+}
+
+/* ---------- 表单标签 ---------- */
+QLabel {
+    font-size: 13px;
+    color: #495057;
+}
+
+/* ---------- 输入框 ---------- */
+QLineEdit#SettingsInput,
+QSpinBox#SettingsInput {
+    background-color: #FFFFFF;
+    border: 1px solid #DEE2E6;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: #212529;
+}
+
+QLineEdit#SettingsInput:focus,
+QSpinBox#SettingsInput:focus {
+    border-color: #4A90D9;
+    outline: none;
+}
+
+QLineEdit#SettingsInput:hover,
+QSpinBox#SettingsInput:hover {
+    border-color: #CED4DA;
+}
+
+/* ---------- 主要按钮 ---------- */
+QPushButton#PrimaryButton {
+    background-color: #4A90D9;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: bold;
+    padding: 8px 24px;
+}
+
+QPushButton#PrimaryButton:hover {
+    background-color: #357ABD;
+}
+
+QPushButton#PrimaryButton:pressed {
+    background-color: #2C6EA6;
+}
+
+QPushButton#PrimaryButton:disabled {
+    background-color: #ADB5BD;
+}
+

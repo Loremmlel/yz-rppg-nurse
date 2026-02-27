@@ -1,0 +1,62 @@
+#pragma once
+#include <QWidget>
+#include <QComboBox>
+#include <QVBoxLayout>
+#include <QScrollArea>
+#include <QLabel>
+#include <QVector>
+
+#include "../widgets/RoomCard.h"
+#include "../../model/Room.h"
+
+/**
+ * @brief 主页
+ *
+ * 职责：
+ *  - 顶部工具栏：标题 + 病区选择下拉框
+ *  - 内容区：可滚动的病房卡片列表
+ *
+ * 数据由 AppController 通过槽函数推入。
+ */
+class HomePage : public QWidget {
+    Q_OBJECT
+
+public:
+    explicit HomePage(QWidget *parent = nullptr);
+
+public slots:
+    /**
+     * @brief 更新病区下拉列表
+     * @param wardCodes 病区代码列表
+     */
+    void onWardListReady(const QStringList &wardCodes);
+
+    /**
+     * @brief 更新病房卡片
+     * @param wardCode 病区代码（用于校验是否为当前选中病区）
+     * @param rooms 病房数据
+     */
+    void onRoomsReady(const QString &wardCode, const QVector<Room> &rooms);
+
+    /**
+     * @brief 显示网络错误提示
+     */
+    void onNetworkError(const QString &message);
+
+signals:
+    /**
+     * @brief 用户切换病区时发出
+     */
+    void wardChanged(const QString &wardCode);
+
+private:
+    void initUI();
+
+    QComboBox             *m_wardSelector     = nullptr;
+    QLabel                *m_emptyHint        = nullptr;
+    QScrollArea           *m_scrollArea        = nullptr;
+    QWidget               *m_scrollContent     = nullptr;
+    QVBoxLayout           *m_contentLayout     = nullptr;
+    QVector<RoomCard *>    m_roomCards;
+};
+

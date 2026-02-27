@@ -1,3 +1,8 @@
 <RCC>
-
+    <qresource prefix="/">
+        <file>styles/global.qss</file>
+        <file>styles/main_window.qss</file>
+        <file>styles/home.qss</file>
+        <file>styles/settings.qss</file>
+    </qresource>
 </RCC>

@@ -1,0 +1,183 @@
+/* ============================================================
+ * 主页样式
+ * ============================================================ */
+
+/* ---------- 页面顶部工具栏 ---------- */
+QFrame#homeToolBar {
+    background-color: #FFFFFF;
+    border: 1px solid #DEE2E6;
+    border-radius: 8px;
+    padding: 8px 16px;
+}
+
+QLabel#homeTitle {
+    font-size: 18px;
+    font-weight: bold;
+    color: #212529;
+}
+
+/* ---------- 病区选择下拉框 ---------- */
+QComboBox#wardSelector {
+    background-color: #FFFFFF;
+    border: 1px solid #DEE2E6;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 13px;
+    color: #212529;
+    min-width: 160px;
+}
+
+QComboBox#wardSelector:hover {
+    border-color: #4A90D9;
+}
+
+QComboBox#wardSelector::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 28px;
+    border-left: 1px solid #DEE2E6;
+    border-top-right-radius: 6px;
+    border-bottom-right-radius: 6px;
+}
+
+QComboBox#wardSelector::down-arrow {
+    width: 10px;
+    height: 10px;
+}
+
+QComboBox#wardSelector QAbstractItemView {
+    background-color: #FFFFFF;
+    border: 1px solid #DEE2E6;
+    border-radius: 4px;
+    selection-background-color: #E9ECEF;
+    selection-color: #212529;
+    outline: none;
+    padding: 4px;
+}
+
+/* ---------- 滚动区域 ---------- */
+QScrollArea#homeScrollArea {
+    background-color: transparent;
+    border: none;
+}
+
+QWidget#homeScrollContent {
+    background-color: transparent;
+}
+
+/* ---------- 病房卡片 ---------- */
+QFrame#roomCard {
+    background-color: #FFFFFF;
+    border: 1px solid #DEE2E6;
+    border-radius: 10px;
+    padding: 16px;
+}
+
+QLabel#roomTitle {
+    font-size: 15px;
+    font-weight: bold;
+    color: #212529;
+}
+
+QLabel#roomBedCount {
+    font-size: 12px;
+    color: #6C757D;
+}
+
+/* ---------- 床位卡片 ---------- */
+QFrame#bedCard {
+    background-color: #F8F9FA;
+    border: 1px solid #E9ECEF;
+    border-radius: 8px;
+    padding: 12px;
+}
+
+QFrame#bedCard:hover {
+    border-color: #4A90D9;
+    background-color: #FFFFFF;
+}
+
+/* 床位号 */
+QLabel#bedNo {
+    font-size: 14px;
+    font-weight: bold;
+    color: #212529;
+}
+
+/* 状态标签 */
+QLabel#bedStatus {
+    font-size: 11px;
+    font-weight: bold;
+    border-radius: 4px;
+    padding: 2px 8px;
+}
+
+/* 状态颜色通过动态属性控制 */
+QLabel#bedStatus[statusType="empty"] {
+    background-color: #E9ECEF;
+    color: #6C757D;
+}
+
+QLabel#bedStatus[statusType="occupied"] {
+    background-color: #D4EDDA;
+    color: #155724;
+}
+
+QLabel#bedStatus[statusType="maintaining"] {
+    background-color: #FFF3CD;
+    color: #856404;
+}
+
+QLabel#bedStatus[statusType="reserved"] {
+    background-color: #CCE5FF;
+    color: #004085;
+}
+
+/* 患者信息 */
+QLabel#patientName {
+    font-size: 13px;
+    color: #212529;
+    font-weight: bold;
+}
+
+QLabel#patientGender {
+    font-size: 12px;
+    color: #6C757D;
+}
+
+/* ---------- rPPG 指标占位 ---------- */
+QFrame#rppgPanel {
+    background-color: #FFFFFF;
+    border: 1px solid #E9ECEF;
+    border-radius: 6px;
+    padding: 6px 8px;
+}
+
+QLabel#rppgLabel {
+    font-size: 11px;
+    color: #6C757D;
+}
+
+QLabel#rppgValue {
+    font-size: 16px;
+    font-weight: bold;
+}
+
+QLabel#rppgValue[indicator="hr"] {
+    color: #FF5252;
+}
+
+QLabel#rppgValue[indicator="rr"] {
+    color: #2196F3;
+}
+
+QLabel#rppgValue[indicator="hrv"] {
+    color: #4CAF50;
+}
+
+/* ---------- 空状态提示 ---------- */
+QLabel#emptyHint {
+    font-size: 14px;
+    color: #ADB5BD;
+}
+
