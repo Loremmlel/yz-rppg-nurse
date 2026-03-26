@@ -2,15 +2,21 @@
 #include "../ui/MainWindow.h"
 #include "../ui/pages/HomePage.h"
 
-AppController::AppController(MainWindow *mainWindow, QObject *parent)
+AppController::AppController(QObject *parent)
     : QObject(parent)
-      , m_mainWindow(mainWindow)
-      , m_nam(std::make_unique<QNetworkAccessManager>(this))
-      , m_wardService(std::make_unique<WardService>(m_nam.get(), this)) {
+      , m_mainWindow(std::make_unique<MainWindow>())
+      , m_wardService(std::make_unique<WardService>(this)) {
+    init();
+}
+
+AppController::~AppController() = default;
+
+void AppController::start() {
+    m_mainWindow->show();
 }
 
 void AppController::init() {
-    const auto *home = m_mainWindow->homePage();
+    auto *home = m_mainWindow->homePage();
 
     // WardService → HomePage：数据就绪后更新 UI
     connect(m_wardService.get(), &WardService::wardListReady,

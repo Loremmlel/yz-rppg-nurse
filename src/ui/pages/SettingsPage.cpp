@@ -1,6 +1,5 @@
 #include "SettingsPage.h"
 #include "../../service/ConfigService.h"
-#include "../../util/StyleLoader.h"
 
 #include <QMessageBox>
 #include <QVBoxLayout>
@@ -11,7 +10,6 @@
 SettingsPage::SettingsPage(QWidget *parent) : QWidget(parent) {
     initUI();
     loadCurrentConfig();
-    StyleLoader::apply(this, QStringLiteral(":/styles/settings.qss"));
 }
 
 void SettingsPage::initUI() {

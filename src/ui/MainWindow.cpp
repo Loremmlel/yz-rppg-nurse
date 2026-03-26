@@ -1,5 +1,4 @@
 #include "MainWindow.h"
-#include "../util/StyleLoader.h"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -9,12 +8,6 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     setWindowTitle(QStringLiteral("rPPG 护士站"));
     resize(1200, 780);
     initUI();
-
-    // 全局样式 + 导航栏样式
-    setStyleSheet(StyleLoader::loadMultiple({
-        QStringLiteral(":/styles/global.qss"),
-        QStringLiteral(":/styles/main_window.qss")
-    }));
 }
 
 void MainWindow::initUI() {

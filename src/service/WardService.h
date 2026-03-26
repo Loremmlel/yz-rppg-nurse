@@ -1,10 +1,11 @@
 #pragma once
 #include <QObject>
-#include <QNetworkAccessManager>
 #include <QStringList>
 #include <QVector>
 
 #include "../model/Room.h"
+
+class ApiClient;
 
 /**
  * @brief 病区/病房/床位数据服务
@@ -19,7 +20,7 @@ class WardService : public QObject {
     Q_OBJECT
 
 public:
-    explicit WardService(QNetworkAccessManager *nam, QObject *parent = nullptr);
+    explicit WardService(QObject *parent = nullptr);
 
     /**
      * @brief 获取所有病区代码列表（轻量接口）
@@ -57,6 +58,6 @@ signals:
     void networkError(const QString &message);
 
 private:
-    QNetworkAccessManager *m_nam;
+    ApiClient *m_apiClient = nullptr;
 };
 
