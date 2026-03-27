@@ -189,20 +189,20 @@ void HomePage::renderBedCards(const QVector<Room> &rooms) {
     }
     m_monitorCards.clear();
 
+    constexpr int kCardWidth = 240;
     int cardIndex = 0;
     int columns = 1;
-    int preferredCardWidth = 0;
     const int availableWidth = m_monitorScrollArea->viewport()->width();
     const int horizontalSpacing = m_monitorGrid->horizontalSpacing();
+
+    if (availableWidth > 0) {
+        columns = qMax(1, (availableWidth + horizontalSpacing)
+            / (kCardWidth + horizontalSpacing));
+    }
 
     for (const auto &room : rooms) {
         for (const auto &bed : room.beds) {
             auto *card = buildBedCard(room.roomNo, bed);
-            if (preferredCardWidth <= 0) {
-                preferredCardWidth = card->sizeHint().width();
-                columns = qMax(1, (availableWidth + horizontalSpacing)
-                    / (preferredCardWidth + horizontalSpacing));
-            }
             m_monitorGrid->addWidget(
                 card,
                 cardIndex / columns,
@@ -224,7 +224,8 @@ QFrame *HomePage::buildBedCard(const QString &roomNo, const Bed &bed) {
     card->setFixedSize(240, 150);
 
     QString level = QStringLiteral("normal");
-    if (bed.status == BedStatus::Empty) {
+    const bool isEmptyLike = (bed.status == BedStatus::Empty || !bed.currentPatient.has_value());
+    if (isEmptyLike) {
         level = QStringLiteral("empty");
     } else if (bed.hr >= 110.0) {
         level = QStringLiteral("critical");
@@ -249,7 +250,7 @@ QFrame *HomePage::buildBedCard(const QString &roomNo, const Bed &bed) {
     bedLabel->setObjectName("monitorBedNo");
     layout->addWidget(bedLabel);
 
-    if (bed.status == BedStatus::Empty || !bed.currentPatient.has_value()) {
+    if (isEmptyLike) {
         auto *statusLabel = new QLabel(QStringLiteral("状态: 空床"), card);
         statusLabel->setObjectName("monitorPatient");
         layout->addWidget(statusLabel);
