@@ -21,7 +21,7 @@ void BedCard::initUI() {
     m_bedNoLabel->setObjectName("bedNo");
 
     m_statusLabel = new QLabel(this);
-    m_statusLabel->setObjectName("bedStatus");
+    m_statusLabel->setObjectName("bedStatusUnknown");
     m_statusLabel->setAlignment(Qt::AlignCenter);
 
     topRow->addWidget(m_bedNoLabel);
@@ -53,8 +53,7 @@ void BedCard::initUI() {
     hrLabel->setObjectName("rppgLabel");
     hrLabel->setAlignment(Qt::AlignCenter);
     m_hrValue = new QLabel(QStringLiteral("--"), rppgFrame);
-    m_hrValue->setObjectName("rppgValue");
-    m_hrValue->setProperty("indicator", "hr");
+    m_hrValue->setObjectName("rppgValueHr");
     m_hrValue->setAlignment(Qt::AlignCenter);
     hrBox->addWidget(hrLabel);
     hrBox->addWidget(m_hrValue);
@@ -66,8 +65,7 @@ void BedCard::initUI() {
     rrLabel->setObjectName("rppgLabel");
     rrLabel->setAlignment(Qt::AlignCenter);
     m_rrValue = new QLabel(QStringLiteral("--"), rppgFrame);
-    m_rrValue->setObjectName("rppgValue");
-    m_rrValue->setProperty("indicator", "rr");
+    m_rrValue->setObjectName("rppgValueRr");
     m_rrValue->setAlignment(Qt::AlignCenter);
     rrBox->addWidget(rrLabel);
     rrBox->addWidget(m_rrValue);
@@ -79,8 +77,7 @@ void BedCard::initUI() {
     hrvLabel->setObjectName("rppgLabel");
     hrvLabel->setAlignment(Qt::AlignCenter);
     m_hrvValue = new QLabel(QStringLiteral("--"), rppgFrame);
-    m_hrvValue->setObjectName("rppgValue");
-    m_hrvValue->setProperty("indicator", "hrv");
+    m_hrvValue->setObjectName("rppgValueHrv");
     m_hrvValue->setAlignment(Qt::AlignCenter);
     hrvBox->addWidget(hrvLabel);
     hrvBox->addWidget(m_hrvValue);
@@ -126,8 +123,19 @@ void BedCard::applyStatusStyle(BedStatus status) {
         default:                     statusType = "empty"; break;
     }
 
-    // 设置动态属性后需刷新样式
-    m_statusLabel->setProperty("statusType", statusType);
+    if (statusType == "empty") {
+        m_statusLabel->setObjectName("bedStatusEmpty");
+    } else if (statusType == "occupied") {
+        m_statusLabel->setObjectName("bedStatusOccupied");
+    } else if (statusType == "maintaining") {
+        m_statusLabel->setObjectName("bedStatusMaintaining");
+    } else if (statusType == "reserved") {
+        m_statusLabel->setObjectName("bedStatusReserved");
+    } else {
+        m_statusLabel->setObjectName("bedStatusUnknown");
+    }
+
+    // 对象名变化后刷新样式
     m_statusLabel->style()->unpolish(m_statusLabel);
     m_statusLabel->style()->polish(m_statusLabel);
 }

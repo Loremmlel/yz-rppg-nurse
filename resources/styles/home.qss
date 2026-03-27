@@ -2,18 +2,47 @@
  * 主页样式
  * ============================================================ */
 
-/* ---------- 页面顶部工具栏 ---------- */
-QFrame#homeToolBar {
+/* ---------- 页面顶部状态栏 ---------- */
+QFrame#homeTopBar {
     background-color: #FFFFFF;
     border: 1px solid #DEE2E6;
     border-radius: 8px;
-    padding: 8px 16px;
+    padding: 6px 12px;
 }
 
-QLabel#homeTitle {
-    font-size: 18px;
+QLabel#homeLogo {
+    font-size: 17px;
     font-weight: bold;
     color: #212529;
+}
+
+QLabel#homeMetaLabel {
+    font-size: 12px;
+    color: #6C757D;
+}
+
+QLabel#homeTime {
+    font-size: 13px;
+    color: #343A40;
+    padding: 0 4px;
+}
+
+QLabel#wsStatus {
+    font-size: 12px;
+    color: #155724;
+    background-color: #D4EDDA;
+    border: 1px solid #C3E6CB;
+    border-radius: 10px;
+    padding: 3px 10px;
+}
+
+QLabel#alarmBadge {
+    font-size: 12px;
+    color: #856404;
+    background-color: #FFF3CD;
+    border: 1px solid #FFEEBA;
+    border-radius: 10px;
+    padding: 3px 10px;
 }
 
 /* ---------- 病区选择下拉框 ---------- */
@@ -55,14 +84,101 @@ QComboBox#wardSelector QAbstractItemView {
     padding: 4px;
 }
 
-/* ---------- 滚动区域 ---------- */
-QScrollArea#homeScrollArea {
+/* ---------- 主体分栏 ---------- */
+QSplitter#homeBodySplitter {
     background-color: transparent;
-    border: none;
 }
 
-QWidget#homeScrollContent {
+QFrame#monitorPanel {
+    background-color: #FFFFFF;
+    border: 1px solid #DEE2E6;
+    border-radius: 8px;
+}
+
+QFrame#alertPanel {
+    background-color: #FFFFFF;
+    border: 1px solid #DEE2E6;
+    border-radius: 8px;
+}
+
+QLabel#panelTitle {
+    font-size: 15px;
+    font-weight: bold;
+    color: #212529;
+}
+
+QPushButton#panelActionButton {
+    background-color: #FFFFFF;
+    border: 1px solid #CED4DA;
+    border-radius: 6px;
+    padding: 4px 10px;
+    color: #495057;
+    font-size: 12px;
+}
+
+QPushButton#panelActionButton:hover {
+    border-color: #4A90D9;
+    color: #1F4E79;
+}
+
+QScrollArea#monitorScrollArea {
+    border: none;
     background-color: transparent;
+}
+
+QScrollArea#alertScrollArea {
+    border: none;
+    background-color: transparent;
+}
+
+QWidget#monitorContent {
+    background-color: transparent;
+}
+
+QWidget#alertListContainer {
+    background-color: transparent;
+}
+
+/* ---------- 左侧监视卡片 ---------- */
+QFrame#monitorBedCard {
+    min-height: 138px;
+    background-color: #FFFFFF;
+    border: 1px solid #DEE2E6;
+    border-radius: 8px;
+}
+
+QFrame#monitorBedCardEmpty {
+    background-color: #F1F3F5;
+    border: 1px solid #DEE2E6;
+    border-radius: 8px;
+}
+
+QFrame#monitorBedCardCritical {
+    background-color: #F8D7DA;
+    border: 1px solid #F5C2C7;
+    border-radius: 8px;
+}
+
+QFrame#monitorBedCardWarning {
+    background-color: #FFF3CD;
+    border: 1px solid #FFEEBA;
+    border-radius: 8px;
+}
+
+QLabel#monitorBedNo {
+    font-size: 14px;
+    font-weight: bold;
+    color: #212529;
+}
+
+QLabel#monitorPatient {
+    font-size: 13px;
+    color: #343A40;
+}
+
+QLabel#monitorMetric {
+    font-size: 13px;
+    color: #343A40;
 }
 
 /* ---------- 病房卡片 ---------- */
@@ -92,11 +208,6 @@ QFrame#bedCard {
     padding: 12px;
 }
 
-QFrame#bedCard:hover {
-    border-color: #4A90D9;
-    background-color: #FFFFFF;
-}
-
 /* 床位号 */
 QLabel#bedNo {
     font-size: 14px;
@@ -105,32 +216,64 @@ QLabel#bedNo {
 }
 
 /* 状态标签 */
-QLabel#bedStatus {
+QLabel#bedStatusEmpty {
     font-size: 11px;
     font-weight: bold;
     border-radius: 4px;
     padding: 2px 8px;
 }
 
-/* 状态颜色通过动态属性控制 */
-QLabel#bedStatus[statusType="empty"] {
+QLabel#bedStatusOccupied {
+    font-size: 11px;
+    font-weight: bold;
+    border-radius: 4px;
+    padding: 2px 8px;
+}
+
+QLabel#bedStatusMaintaining {
+    font-size: 11px;
+    font-weight: bold;
+    border-radius: 4px;
+    padding: 2px 8px;
+}
+
+QLabel#bedStatusReserved {
+    font-size: 11px;
+    font-weight: bold;
+    border-radius: 4px;
+    padding: 2px 8px;
+}
+
+QLabel#bedStatusUnknown {
+    font-size: 11px;
+    font-weight: bold;
+    border-radius: 4px;
+    padding: 2px 8px;
+}
+
+QLabel#bedStatusEmpty {
     background-color: #E9ECEF;
     color: #6C757D;
 }
 
-QLabel#bedStatus[statusType="occupied"] {
+QLabel#bedStatusOccupied {
     background-color: #D4EDDA;
     color: #155724;
 }
 
-QLabel#bedStatus[statusType="maintaining"] {
+QLabel#bedStatusMaintaining {
     background-color: #FFF3CD;
     color: #856404;
 }
 
-QLabel#bedStatus[statusType="reserved"] {
+QLabel#bedStatusReserved {
     background-color: #CCE5FF;
     color: #004085;
+}
+
+QLabel#bedStatusUnknown {
+    background-color: #F8F9FA;
+    color: #6C757D;
 }
 
 /* 患者信息 */
@@ -158,21 +301,87 @@ QLabel#rppgLabel {
     color: #6C757D;
 }
 
-QLabel#rppgValue {
+QLabel#rppgValueHr {
     font-size: 16px;
     font-weight: bold;
 }
 
-QLabel#rppgValue[indicator="hr"] {
+QLabel#rppgValueRr {
+    font-size: 16px;
+    font-weight: bold;
+}
+
+QLabel#rppgValueHrv {
+    font-size: 16px;
+    font-weight: bold;
+}
+
+QLabel#rppgValueHr {
     color: #FF5252;
 }
 
-QLabel#rppgValue[indicator="rr"] {
+QLabel#rppgValueRr {
     color: #2196F3;
 }
 
-QLabel#rppgValue[indicator="hrv"] {
+QLabel#rppgValueHrv {
     color: #4CAF50;
+}
+
+/* ---------- 右侧警报卡片 ---------- */
+QFrame#alertItemCritical {
+    background-color: #FFFFFF;
+    border: 1px solid #DEE2E6;
+    border-radius: 8px;
+}
+
+QFrame#alertItemWarning {
+    background-color: #FFFFFF;
+    border: 1px solid #DEE2E6;
+    border-radius: 8px;
+}
+
+QFrame#alertItemInfo {
+    background-color: #FFFFFF;
+    border: 1px solid #DEE2E6;
+    border-radius: 8px;
+}
+
+QFrame#alertItemCritical {
+    border-left: 4px solid #DC3545;
+}
+
+QFrame#alertItemWarning {
+    border-left: 4px solid #FFC107;
+}
+
+QFrame#alertItemInfo {
+    border-left: 4px solid #17A2B8;
+}
+
+QLabel#alertLevel {
+    font-size: 12px;
+    font-weight: bold;
+    color: #495057;
+}
+
+QLabel#alertContent {
+    font-size: 12px;
+    color: #343A40;
+}
+
+QPushButton#alertActionButton {
+    background-color: #FFFFFF;
+    border: 1px solid #CED4DA;
+    border-radius: 6px;
+    padding: 3px 10px;
+    font-size: 12px;
+    color: #495057;
+}
+
+QPushButton#alertActionButton:hover {
+    border-color: #4A90D9;
+    color: #1F4E79;
 }
 
 /* ---------- 空状态提示 ---------- */

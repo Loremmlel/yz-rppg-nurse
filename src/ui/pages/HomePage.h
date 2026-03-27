@@ -4,17 +4,20 @@
 #include <QVBoxLayout>
 #include <QScrollArea>
 #include <QLabel>
+#include <QFrame>
+#include <QGridLayout>
+#include <QTimer>
 #include <QVector>
 
-#include "../widgets/RoomCard.h"
 #include "../../model/Room.h"
+#include "../widgets/AlertCard.h"
 
 /**
  * @brief 主页
  *
  * 职责：
- *  - 顶部工具栏：标题 + 病区选择下拉框
- *  - 内容区：可滚动的病房卡片列表
+ *  - 顶部状态栏：Logo / 病区切换 / 时钟 / 连接状态 / 警报提示
+ *  - 主体区：左侧床位监视卡片网格 + 右侧警报面板
  *
  * 数据由 AppController 通过槽函数推入。
  */
@@ -51,12 +54,25 @@ signals:
 
 private:
     void initUI();
+    void updateClock();
+    void renderBedCards(const QVector<Room> &rooms);
+    QFrame *buildBedCard(const QString &roomNo, const Bed &bed);
+    void renderMockAlerts();
 
-    QComboBox             *m_wardSelector     = nullptr;
-    QLabel                *m_emptyHint        = nullptr;
-    QScrollArea           *m_scrollArea        = nullptr;
-    QWidget               *m_scrollContent     = nullptr;
-    QVBoxLayout           *m_contentLayout     = nullptr;
-    QVector<RoomCard *>    m_roomCards;
+    QComboBox *m_wardSelector = nullptr;
+    QLabel *m_timeLabel = nullptr;
+    QLabel *m_bellLabel = nullptr;
+
+    QScrollArea *m_monitorScrollArea = nullptr;
+    QWidget *m_monitorContent = nullptr;
+    QGridLayout *m_monitorGrid = nullptr;
+    QLabel *m_emptyHint = nullptr;
+
+    QWidget *m_alertListContainer = nullptr;
+    QVBoxLayout *m_alertListLayout = nullptr;
+
+    QTimer *m_clockTimer = nullptr;
+    QVector<QWidget *> m_monitorCards;
+    QVector<AlertCard *> m_alertCards;
 };
 

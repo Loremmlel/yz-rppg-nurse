@@ -2,56 +2,138 @@
 
 #include <QHBoxLayout>
 #include <QFrame>
+#include <QSplitter>
+#include <QDateTime>
 
 HomePage::HomePage(QWidget *parent) : QWidget(parent) {
     initUI();
 }
 
 void HomePage::initUI() {
-    auto *pageLayout = new QVBoxLayout(this);
+    auto *pageLayout = new QVBoxLayout();
+    setLayout(pageLayout);
     pageLayout->setContentsMargins(16, 16, 16, 16);
     pageLayout->setSpacing(12);
 
-    // ——— 顶部工具栏 ———
-    auto *toolBar = new QFrame(this);
-    toolBar->setObjectName("homeToolBar");
-    auto *toolLayout = new QHBoxLayout(toolBar);
-    toolLayout->setContentsMargins(12, 8, 12, 8);
+    // ——— 顶部状态栏 ———
+    auto *topBar = new QFrame(this);
+    topBar->setObjectName("homeTopBar");
+    topBar->setFixedHeight(60);
+    auto *topLayout = new QHBoxLayout(topBar);
+    topLayout->setContentsMargins(12, 8, 12, 8);
+    topLayout->setSpacing(12);
 
-    auto *titleLabel = new QLabel(QStringLiteral("病区总览"), toolBar);
-    titleLabel->setObjectName("homeTitle");
-    toolLayout->addWidget(titleLabel);
+    auto *logoLabel = new QLabel(QStringLiteral("rPPG 护士站"), topBar);
+    logoLabel->setObjectName("homeLogo");
+    topLayout->addWidget(logoLabel);
 
-    toolLayout->addStretch();
+    auto *wardLabel = new QLabel(QStringLiteral("病区"), topBar);
+    wardLabel->setObjectName("homeMetaLabel");
+    topLayout->addWidget(wardLabel);
 
-    m_wardSelector = new QComboBox(toolBar);
+    m_wardSelector = new QComboBox(topBar);
     m_wardSelector->setObjectName("wardSelector");
     m_wardSelector->setPlaceholderText(QStringLiteral("选择病区..."));
-    toolLayout->addWidget(m_wardSelector);
+    topLayout->addWidget(m_wardSelector);
 
-    pageLayout->addWidget(toolBar);
+    m_timeLabel = new QLabel(topBar);
+    m_timeLabel->setObjectName("homeTime");
+    topLayout->addWidget(m_timeLabel);
 
-    // ——— 滚动区域 ———
-    m_scrollArea = new QScrollArea(this);
-    m_scrollArea->setObjectName("homeScrollArea");
-    m_scrollArea->setWidgetResizable(true);
-    m_scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    auto *wsStatusLabel = new QLabel(QStringLiteral("WS 已连接"), topBar);
+    wsStatusLabel->setObjectName("wsStatus");
+    topLayout->addWidget(wsStatusLabel);
 
-    m_scrollContent = new QWidget();
-    m_scrollContent->setObjectName("homeScrollContent");
-    m_contentLayout = new QVBoxLayout(m_scrollContent);
-    m_contentLayout->setContentsMargins(0, 0, 0, 0);
-    m_contentLayout->setSpacing(16);
+    m_bellLabel = new QLabel(QStringLiteral("警报 3"), topBar);
+    m_bellLabel->setObjectName("alarmBadge");
+    topLayout->addWidget(m_bellLabel);
+    topLayout->addStretch();
 
-    // 空状态提示（默认显示）
-    m_emptyHint = new QLabel(QStringLiteral("请选择病区，或等待数据加载…"), m_scrollContent);
+    pageLayout->addWidget(topBar);
+
+    // ——— 主体分栏（左：床位监视，右：警报中心） ———
+    auto *bodySplitter = new QSplitter(Qt::Horizontal, this);
+    bodySplitter->setObjectName("homeBodySplitter");
+    bodySplitter->setChildrenCollapsible(false);
+    bodySplitter->setHandleWidth(1);
+
+    auto *monitorPanel = new QFrame(bodySplitter);
+    monitorPanel->setObjectName("monitorPanel");
+    auto *monitorLayout = new QVBoxLayout(monitorPanel);
+    monitorLayout->setContentsMargins(12, 12, 12, 12);
+    monitorLayout->setSpacing(10);
+
+    auto *monitorTitle = new QLabel(QStringLiteral("床位监视区"), monitorPanel);
+    monitorTitle->setObjectName("panelTitle");
+    monitorLayout->addWidget(monitorTitle);
+
+    m_monitorScrollArea = new QScrollArea(monitorPanel);
+    m_monitorScrollArea->setObjectName("monitorScrollArea");
+    m_monitorScrollArea->setWidgetResizable(true);
+    m_monitorScrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+
+    m_monitorContent = new QWidget();
+    m_monitorContent->setObjectName("monitorContent");
+    m_monitorGrid = new QGridLayout(m_monitorContent);
+    m_monitorGrid->setContentsMargins(0, 0, 0, 0);
+    m_monitorGrid->setSpacing(12);
+
+    m_emptyHint = new QLabel(QStringLiteral("请选择病区，或等待数据加载..."), m_monitorContent);
     m_emptyHint->setObjectName("emptyHint");
     m_emptyHint->setAlignment(Qt::AlignCenter);
-    m_contentLayout->addWidget(m_emptyHint);
-    m_contentLayout->addStretch();
+    m_monitorGrid->addWidget(m_emptyHint, 0, 0, 1, 3);
 
-    m_scrollArea->setWidget(m_scrollContent);
-    pageLayout->addWidget(m_scrollArea);
+    m_monitorScrollArea->setWidget(m_monitorContent);
+    monitorLayout->addWidget(m_monitorScrollArea);
+
+    auto *alertPanel = new QFrame(bodySplitter);
+    alertPanel->setObjectName("alertPanel");
+    auto *alertLayout = new QVBoxLayout(alertPanel);
+    alertLayout->setContentsMargins(12, 12, 12, 12);
+    alertLayout->setSpacing(10);
+
+    auto *alertHeader = new QHBoxLayout();
+    auto *alertTitle = new QLabel(QStringLiteral("警报中心"), alertPanel);
+    alertTitle->setObjectName("panelTitle");
+    alertHeader->addWidget(alertTitle);
+    alertHeader->addStretch();
+
+    auto *ackAllBtn = new QPushButton(QStringLiteral("全部确认"), alertPanel);
+    ackAllBtn->setObjectName("panelActionButton");
+    alertHeader->addWidget(ackAllBtn);
+
+    auto *muteBtn = new QPushButton(QStringLiteral("静音"), alertPanel);
+    muteBtn->setObjectName("panelActionButton");
+    alertHeader->addWidget(muteBtn);
+    alertLayout->addLayout(alertHeader);
+
+    m_alertListContainer = new QWidget(alertPanel);
+    m_alertListContainer->setObjectName("alertListContainer");
+    m_alertListLayout = new QVBoxLayout(m_alertListContainer);
+    m_alertListLayout->setContentsMargins(0, 0, 0, 0);
+    m_alertListLayout->setSpacing(10);
+
+    auto *alertScrollArea = new QScrollArea(alertPanel);
+    alertScrollArea->setObjectName("alertScrollArea");
+    alertScrollArea->setWidgetResizable(true);
+    alertScrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    alertScrollArea->setWidget(m_alertListContainer);
+    alertLayout->addWidget(alertScrollArea);
+
+    bodySplitter->addWidget(monitorPanel);
+    bodySplitter->addWidget(alertPanel);
+    bodySplitter->setStretchFactor(0, 3);
+    bodySplitter->setStretchFactor(1, 1);
+    bodySplitter->setSizes({900, 300});
+
+    pageLayout->addWidget(bodySplitter, 1);
+
+    renderMockAlerts();
+    updateClock();
+    m_clockTimer = new QTimer(this);
+    m_clockTimer->setInterval(1000);
+    connect(m_clockTimer, &QTimer::timeout, this, &HomePage::updateClock);
+    m_clockTimer->start();
 
     // 病区切换信号
     connect(m_wardSelector, &QComboBox::currentTextChanged,
@@ -60,6 +142,10 @@ void HomePage::initUI() {
                     emit wardChanged(text);
                 }
             });
+}
+
+void HomePage::updateClock() {
+    m_timeLabel->setText(QDateTime::currentDateTime().toString(QStringLiteral("当前时间 HH:mm:ss")));
 }
 
 void HomePage::onWardListReady(const QStringList &wardCodes) {
@@ -91,52 +177,124 @@ void HomePage::onRoomsReady(const QString &wardCode, const QVector<Room> &rooms)
         return;
     }
 
+    renderBedCards(rooms);
+}
+
+void HomePage::renderBedCards(const QVector<Room> &rooms) {
     // 清除旧卡片
-    for (auto *card : m_roomCards) {
-        m_contentLayout->removeWidget(card);
-        card->deleteLater();
+    while (m_monitorGrid->count() > 0) {
+        auto *item = m_monitorGrid->takeAt(0);
+        if (item->widget()) {
+            item->widget()->deleteLater();
+        }
+        delete item;
     }
-    m_roomCards.clear();
+    m_monitorCards.clear();
 
-    // 清除空状态提示和弹簧
-    if (m_emptyHint) {
-        m_emptyHint->hide();
-    }
-
-    if (rooms.isEmpty() && m_emptyHint) {
-        m_emptyHint->setText(QStringLiteral("当前病区暂无病房数据"));
-        m_emptyHint->show();
-        return;
-    }
-
-    // 重新移除底部弹簧（后面会重新添加）
-    if (auto *stretchItem = m_contentLayout->itemAt(m_contentLayout->count() - 1);
-        stretchItem && stretchItem->spacerItem()) {
-        m_contentLayout->removeItem(stretchItem);
-        delete stretchItem;
-    }
-
+    int cardIndex = 0;
+    constexpr int columns = 3;
     for (const auto &room : rooms) {
-        auto *card = new RoomCard(m_scrollContent);
-        card->setData(room);
-        m_contentLayout->addWidget(card);
-        m_roomCards.append(card);
+        for (const auto &bed : room.beds) {
+            auto *card = buildBedCard(room.roomNo, bed);
+            m_monitorGrid->addWidget(card, cardIndex / columns, cardIndex % columns);
+            m_monitorCards.append(card);
+            ++cardIndex;
+        }
     }
 
-    m_contentLayout->addStretch();
+    if (cardIndex == 0 && m_emptyHint) {
+        m_emptyHint->setText(QStringLiteral("当前病区暂无病房数据"));
+        m_monitorGrid->addWidget(m_emptyHint, 0, 0, 1, columns);
+    }
+}
+
+QFrame *HomePage::buildBedCard(const QString &roomNo, const Bed &bed) {
+    auto *card = new QFrame(m_monitorContent);
+
+    QString level = QStringLiteral("normal");
+    if (bed.status == BedStatus::Empty) {
+        level = QStringLiteral("empty");
+    } else if (bed.hr >= 110.0) {
+        level = QStringLiteral("critical");
+    } else if (bed.hrv >= 0.0 && bed.hrv < 0.6) {
+        level = QStringLiteral("warning");
+    }
+    if (level == QStringLiteral("empty")) {
+        card->setObjectName("monitorBedCardEmpty");
+    } else if (level == QStringLiteral("critical")) {
+        card->setObjectName("monitorBedCardCritical");
+    } else if (level == QStringLiteral("warning")) {
+        card->setObjectName("monitorBedCardWarning");
+    } else {
+        card->setObjectName("monitorBedCard");
+    }
+
+    auto *layout = new QVBoxLayout(card);
+    layout->setContentsMargins(10, 10, 10, 10);
+    layout->setSpacing(6);
+
+    auto *bedLabel = new QLabel(QStringLiteral("%1-%2").arg(roomNo, bed.bedNo), card);
+    bedLabel->setObjectName("monitorBedNo");
+    layout->addWidget(bedLabel);
+
+    if (bed.status == BedStatus::Empty || !bed.currentPatient.has_value()) {
+        auto *statusLabel = new QLabel(QStringLiteral("状态: 空床"), card);
+        statusLabel->setObjectName("monitorPatient");
+        layout->addWidget(statusLabel);
+    } else {
+        auto *patientLabel = new QLabel(
+            QStringLiteral("患者: %1").arg(bed.currentPatient->name), card);
+        patientLabel->setObjectName("monitorPatient");
+        layout->addWidget(patientLabel);
+
+        const QString hrText = bed.hr >= 0.0
+            ? QStringLiteral("HR: %1").arg(static_cast<int>(bed.hr))
+            : QStringLiteral("HR: --");
+        auto *hrLabel = new QLabel(hrText, card);
+        hrLabel->setObjectName("monitorMetric");
+        layout->addWidget(hrLabel);
+
+        const QString sqiText = bed.hrv >= 0.0
+            ? QStringLiteral("SQI: %1").arg(QString::number(bed.hrv, 'f', 2))
+            : QStringLiteral("SQI: --");
+        auto *sqiLabel = new QLabel(sqiText, card);
+        sqiLabel->setObjectName("monitorMetric");
+        layout->addWidget(sqiLabel);
+    }
+
+    layout->addStretch();
+    return card;
 }
 
 void HomePage::onNetworkError(const QString &message) {
-    // 清除旧卡片并显示错误信息
-    for (auto *card : m_roomCards) {
-        m_contentLayout->removeWidget(card);
-        card->deleteLater();
-    }
-    m_roomCards.clear();
-
-    if (m_emptyHint) {
-        m_emptyHint->setText(QStringLiteral("网络错误：%1").arg(message));
-        m_emptyHint->show();
-    }
+    Q_UNUSED(message);
+    // 主页阶段使用硬编码演示数据，不在右侧覆盖警报面板。
 }
+
+void HomePage::renderMockAlerts() {
+    while (m_alertListLayout->count() > 0) {
+        auto *item = m_alertListLayout->takeAt(0);
+        if (item->widget()) {
+            item->widget()->deleteLater();
+        }
+        delete item;
+    }
+    m_alertCards.clear();
+
+    const QVector<AlertCard::Data> alerts = {
+        {QStringLiteral("critical"), QStringLiteral("10:05:30"), QStringLiteral("101-1"), QStringLiteral("心率过高"), QStringLiteral("120 bpm")},
+        {QStringLiteral("warning"), QStringLiteral("10:04:10"), QStringLiteral("102-2"), QStringLiteral("信号质量低"), QStringLiteral("0.40")},
+        {QStringLiteral("info"), QStringLiteral("09:58:00"), QStringLiteral("101-1"), QStringLiteral("恢复正常"), QStringLiteral("82 bpm")}
+    };
+
+    for (const auto &alert : alerts) {
+        auto *card = new AlertCard(m_alertListContainer);
+        card->setData(alert);
+        m_alertListLayout->addWidget(card);
+        m_alertCards.append(card);
+    }
+    m_alertListLayout->addStretch();
+    m_bellLabel->setText(QStringLiteral("警报 %1").arg(alerts.size()));
+}
+
 
