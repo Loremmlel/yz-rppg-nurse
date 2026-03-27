@@ -12,6 +12,8 @@
 #include "../../model/Room.h"
 #include "../widgets/AlertCard.h"
 
+class QResizeEvent;
+
 /**
  * @brief 主页
  *
@@ -52,6 +54,9 @@ signals:
      */
     void wardChanged(const QString &wardCode);
 
+protected:
+    void resizeEvent(QResizeEvent *event) override;
+
 private:
     void initUI();
     void updateClock();
@@ -74,5 +79,6 @@ private:
     QTimer *m_clockTimer = nullptr;
     QVector<QWidget *> m_monitorCards;
     QVector<AlertCard *> m_alertCards;
+    QVector<Room> m_currentRooms;
 };
 

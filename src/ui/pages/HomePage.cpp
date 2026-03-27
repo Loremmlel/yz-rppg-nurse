@@ -2,8 +2,8 @@
 
 #include <QHBoxLayout>
 #include <QFrame>
-#include <QSplitter>
 #include <QDateTime>
+#include <QResizeEvent>
 
 HomePage::HomePage(QWidget *parent) : QWidget(parent) {
     initUI();
@@ -52,12 +52,11 @@ void HomePage::initUI() {
     pageLayout->addWidget(topBar);
 
     // ——— 主体分栏（左：床位监视，右：警报中心） ———
-    auto *bodySplitter = new QSplitter(Qt::Horizontal, this);
-    bodySplitter->setObjectName("homeBodySplitter");
-    bodySplitter->setChildrenCollapsible(false);
-    bodySplitter->setHandleWidth(1);
+    auto *bodyLayout = new QHBoxLayout();
+    bodyLayout->setContentsMargins(0, 0, 0, 0);
+    bodyLayout->setSpacing(12);
 
-    auto *monitorPanel = new QFrame(bodySplitter);
+    auto *monitorPanel = new QFrame(this);
     monitorPanel->setObjectName("monitorPanel");
     auto *monitorLayout = new QVBoxLayout(monitorPanel);
     monitorLayout->setContentsMargins(12, 12, 12, 12);
@@ -76,7 +75,9 @@ void HomePage::initUI() {
     m_monitorContent->setObjectName("monitorContent");
     m_monitorGrid = new QGridLayout(m_monitorContent);
     m_monitorGrid->setContentsMargins(0, 0, 0, 0);
-    m_monitorGrid->setSpacing(12);
+    m_monitorGrid->setHorizontalSpacing(6);
+    m_monitorGrid->setVerticalSpacing(6);
+    m_monitorGrid->setAlignment(Qt::AlignLeft | Qt::AlignTop);
 
     m_emptyHint = new QLabel(QStringLiteral("请选择病区，或等待数据加载..."), m_monitorContent);
     m_emptyHint->setObjectName("emptyHint");
@@ -86,7 +87,7 @@ void HomePage::initUI() {
     m_monitorScrollArea->setWidget(m_monitorContent);
     monitorLayout->addWidget(m_monitorScrollArea);
 
-    auto *alertPanel = new QFrame(bodySplitter);
+    auto *alertPanel = new QFrame(this);
     alertPanel->setObjectName("alertPanel");
     auto *alertLayout = new QVBoxLayout(alertPanel);
     alertLayout->setContentsMargins(12, 12, 12, 12);
@@ -120,13 +121,9 @@ void HomePage::initUI() {
     alertScrollArea->setWidget(m_alertListContainer);
     alertLayout->addWidget(alertScrollArea);
 
-    bodySplitter->addWidget(monitorPanel);
-    bodySplitter->addWidget(alertPanel);
-    bodySplitter->setStretchFactor(0, 3);
-    bodySplitter->setStretchFactor(1, 1);
-    bodySplitter->setSizes({900, 300});
-
-    pageLayout->addWidget(bodySplitter, 1);
+    bodyLayout->addWidget(monitorPanel, 3);
+    bodyLayout->addWidget(alertPanel, 1);
+    pageLayout->addLayout(bodyLayout, 1);
 
     renderMockAlerts();
     updateClock();
@@ -177,7 +174,8 @@ void HomePage::onRoomsReady(const QString &wardCode, const QVector<Room> &rooms)
         return;
     }
 
-    renderBedCards(rooms);
+    m_currentRooms = rooms;
+    renderBedCards(m_currentRooms);
 }
 
 void HomePage::renderBedCards(const QVector<Room> &rooms) {
@@ -192,11 +190,24 @@ void HomePage::renderBedCards(const QVector<Room> &rooms) {
     m_monitorCards.clear();
 
     int cardIndex = 0;
-    constexpr int columns = 3;
+    int columns = 1;
+    int preferredCardWidth = 0;
+    const int availableWidth = m_monitorScrollArea->viewport()->width();
+    const int horizontalSpacing = m_monitorGrid->horizontalSpacing();
+
     for (const auto &room : rooms) {
         for (const auto &bed : room.beds) {
             auto *card = buildBedCard(room.roomNo, bed);
-            m_monitorGrid->addWidget(card, cardIndex / columns, cardIndex % columns);
+            if (preferredCardWidth <= 0) {
+                preferredCardWidth = card->sizeHint().width();
+                columns = qMax(1, (availableWidth + horizontalSpacing)
+                    / (preferredCardWidth + horizontalSpacing));
+            }
+            m_monitorGrid->addWidget(
+                card,
+                cardIndex / columns,
+                cardIndex % columns,
+                Qt::AlignLeft | Qt::AlignTop);
             m_monitorCards.append(card);
             ++cardIndex;
         }
@@ -210,6 +221,7 @@ void HomePage::renderBedCards(const QVector<Room> &rooms) {
 
 QFrame *HomePage::buildBedCard(const QString &roomNo, const Bed &bed) {
     auto *card = new QFrame(m_monitorContent);
+    card->setFixedSize(240, 150);
 
     QString level = QStringLiteral("normal");
     if (bed.status == BedStatus::Empty) {
@@ -264,6 +276,14 @@ QFrame *HomePage::buildBedCard(const QString &roomNo, const Bed &bed) {
 
     layout->addStretch();
     return card;
+}
+
+void HomePage::resizeEvent(QResizeEvent *event) {
+    QWidget::resizeEvent(event);
+
+    if (!m_currentRooms.isEmpty() && m_monitorGrid) {
+        renderBedCards(m_currentRooms);
+    }
 }
 
 void HomePage::onNetworkError(const QString &message) {
