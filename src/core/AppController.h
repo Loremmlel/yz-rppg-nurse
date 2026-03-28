@@ -1,10 +1,11 @@
 #pragma once
-#include <QObject>
+#include <QThread>
 #include <memory>
 
 #include "../service/WardService.h"
-
-class MainWindow;
+#include "../ui/MainWindow.h"
+#include "../ui/pages/HomePage.h"
+#include "../service/WebSocketClient.h"
 
 /**
  * @brief 应用控制器
@@ -30,7 +31,11 @@ public:
 private:
     void init();
 
+    std::unique_ptr<WebSocketClient> m_wsClient;
+
     std::unique_ptr<MainWindow>  m_mainWindow;
     std::unique_ptr<WardService> m_wardService;
+
+    std::unique_ptr<QThread> m_wsThread;
 };
 

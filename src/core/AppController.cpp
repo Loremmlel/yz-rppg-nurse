@@ -1,9 +1,9 @@
 #include "AppController.h"
-#include "../ui/MainWindow.h"
-#include "../ui/pages/HomePage.h"
 
 AppController::AppController(QObject *parent)
     : QObject(parent)
+      , m_wsClient(std::make_unique<WebSocketClient>())
+      , m_wsThread(std::make_unique<QThread>(this))
       , m_mainWindow(std::make_unique<MainWindow>())
       , m_wardService(std::make_unique<WardService>(this)) {
     init();
@@ -16,6 +16,8 @@ void AppController::start() {
 }
 
 void AppController::init() {
+    m_wsClient->moveToThread(m_wsThread.get());
+    
     auto *home = m_mainWindow->homePage();
 
     // WardService → HomePage：数据就绪后更新 UI

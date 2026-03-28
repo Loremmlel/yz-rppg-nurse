@@ -12,6 +12,7 @@ find_package(Qt6 COMPONENTS
         Gui
         Widgets
         Network
+        WebSockets
         REQUIRED)
 
 file(GLOB_RECURSE SRC_FILES
@@ -26,6 +27,7 @@ target_link_libraries(nurse
         Qt::Gui
         Qt::Widgets
         Qt::Network
+        Qt::WebSockets
 )
 
 if (WIN32 AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
