@@ -43,7 +43,7 @@ inline QString bedStatusDisplayText(BedStatus status) {
 /**
  * @brief 床位信息，对应服务端 BedDetailDto
  *
- * rPPG 指标 (hr / rr / hrv) 留作后续实时数据填充，
+ * rPPG 指标 (hr / sqi) 由实时推送填充，
  * 默认 -1 表示尚无数据。
  */
 struct Bed {
@@ -55,8 +55,9 @@ struct Bed {
 
     // rPPG 指标占位 —— 后续由实时推送填充
     double hr  = -1.0;
+    double sqi = -1.0;
     double rr  = -1.0;
-    double hrv = -1.0;
+    double hrv = -1.0; // 兼容旧逻辑，逐步迁移到 sqi
 
     /**
      * @brief 从 JSON 对象构造

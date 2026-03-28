@@ -3,6 +3,7 @@
 #include <QWebSocket>
 #include <QTimer>
 #include <QUrl>
+#include <QJsonObject>
 #include "../model/AppConfig.h"
 
 /**
@@ -36,6 +37,12 @@ public
 
     void sendTextMessage(const QString &message) const;
 
+    /** 更新当前病区订阅，连接后会自动发送 subscribe。 */
+    void setWardSubscription(const QString &wardCode);
+
+    /** 可选应用层心跳。 */
+    void sendPing(qint64 ts);
+
     /** 配置变更时更新目标地址并重连。 */
     void onConfigChanged(const AppConfig &config);
 
@@ -67,6 +74,10 @@ private
 
 private:
     [[nodiscard]] QUrl buildUrl() const;
+    void sendJsonObject(const QJsonObject &obj) const;
+    [[nodiscard]] QString nextRequestId();
+    void sendSubscribe(const QString &wardCode);
+    void sendUnsubscribe(const QString &wardCode);
 
     void logDropped(const QString &what) const; ///< 限速日志：未连接时丢弃消息
 
@@ -82,6 +93,8 @@ private:
     bool m_userDisconnected{false}; ///< 区分主动断开与意外掉线，避免主动断开后触发重连
     bool m_connectingInProgress{false}; ///< 防止连接尝试期间重复 open()
     int m_reconnectAttempts{0}; ///< 连续重连次数，用于指数退避
+    QString m_targetWardCode;
+    qint64 m_requestSeq{0};
     static constexpr int k_reconnectBaseMs{2000}; ///< 基础重连间隔（毫秒）
     static constexpr int k_reconnectMaxMs{60000}; ///< 最大重连间隔（毫秒）
 };

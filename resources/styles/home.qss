@@ -36,6 +36,19 @@ QLabel#wsStatus {
     padding: 3px 10px;
 }
 
+QLabel#wsStatus[state="syncing"] {
+    color: #0c5460;
+    background-color: #d1ecf1;
+    border: 1px solid #bee5eb;
+}
+
+QLabel#wsStatus[state="down"],
+QLabel#wsStatus[state="error"] {
+    color: #721c24;
+    background-color: #f8d7da;
+    border: 1px solid #f5c6cb;
+}
+
 QLabel#alarmBadge {
     font-size: 12px;
     color: #856404;
@@ -206,6 +219,20 @@ QFrame#bedCard {
     border: 1px solid #E9ECEF;
     border-radius: 8px;
     padding: 12px;
+}
+
+QFrame#bedCard[severity="empty"] {
+    background-color: #F1F3F5;
+}
+
+QFrame#bedCard[severity="warning"] {
+    background-color: #FFF3CD;
+    border: 1px solid #FFEEBA;
+}
+
+QFrame#bedCard[severity="critical"] {
+    background-color: #F8D7DA;
+    border: 1px solid #F5C2C7;
 }
 
 /* 床位号 */

@@ -30,6 +30,7 @@ public:
 
 private:
     void init();
+    void shutdownWebSocket();
 
     std::unique_ptr<WebSocketClient> m_wsClient;
 

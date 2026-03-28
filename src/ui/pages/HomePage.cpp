@@ -4,6 +4,11 @@
 #include <QFrame>
 #include <QDateTime>
 #include <QResizeEvent>
+#include <QPushButton>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QStyle>
+#include <QDebug>
 
 HomePage::HomePage(QWidget *parent) : QWidget(parent) {
     initUI();
@@ -40,9 +45,10 @@ void HomePage::initUI() {
     m_timeLabel->setObjectName("homeTime");
     topLayout->addWidget(m_timeLabel);
 
-    auto *wsStatusLabel = new QLabel(QStringLiteral("WS 已连接"), topBar);
-    wsStatusLabel->setObjectName("wsStatus");
-    topLayout->addWidget(wsStatusLabel);
+    m_wsStatusLabel = new QLabel(QStringLiteral("WS 未连接"), topBar);
+    m_wsStatusLabel->setObjectName("wsStatus");
+    m_wsStatusLabel->setProperty("state", QStringLiteral("down"));
+    topLayout->addWidget(m_wsStatusLabel);
 
     m_bellLabel = new QLabel(QStringLiteral("警报 3"), topBar);
     m_bellLabel->setObjectName("alarmBadge");
@@ -127,6 +133,7 @@ void HomePage::initUI() {
 
     renderMockAlerts();
     updateClock();
+    setWsStatus(QStringLiteral("WS 连接中"), QStringLiteral("syncing"));
     m_clockTimer = new QTimer(this);
     m_clockTimer->setInterval(1000);
     connect(m_clockTimer, &QTimer::timeout, this, &HomePage::updateClock);
@@ -136,6 +143,10 @@ void HomePage::initUI() {
     connect(m_wardSelector, &QComboBox::currentTextChanged,
             this, [this](const QString &text) {
                 if (!text.isEmpty()) {
+                    m_currentWardCode = text;
+                    m_currentWardVersion = -1;
+                    m_realtimeByBedId.clear();
+                    setWsStatus(QStringLiteral("订阅中 %1").arg(text), QStringLiteral("syncing"));
                     emit wardChanged(text);
                 }
             });
@@ -143,6 +154,18 @@ void HomePage::initUI() {
 
 void HomePage::updateClock() {
     m_timeLabel->setText(QDateTime::currentDateTime().toString(QStringLiteral("当前时间 HH:mm:ss")));
+}
+
+void HomePage::setWsStatus(const QString &text, const QString &state) {
+    if (!m_wsStatusLabel) {
+        return;
+    }
+    m_wsStatusLabel->setText(text);
+    if (m_wsStatusLabel->property("state").toString() != state) {
+        m_wsStatusLabel->setProperty("state", state);
+        m_wsStatusLabel->style()->unpolish(m_wsStatusLabel);
+        m_wsStatusLabel->style()->polish(m_wsStatusLabel);
+    }
 }
 
 void HomePage::onWardListReady(const QStringList &wardCodes) {
@@ -174,11 +197,15 @@ void HomePage::onRoomsReady(const QString &wardCode, const QVector<Room> &rooms)
         return;
     }
 
+    m_currentWardCode = wardCode;
     m_currentRooms = rooms;
     renderBedCards(m_currentRooms);
 }
 
 void HomePage::renderBedCards(const QVector<Room> &rooms) {
+    m_bedCardsById.clear();
+    m_baseBedsById.clear();
+
     // 清除旧卡片
     while (m_monitorGrid->count() > 0) {
         auto *item = m_monitorGrid->takeAt(0);
@@ -202,6 +229,7 @@ void HomePage::renderBedCards(const QVector<Room> &rooms) {
 
     for (const auto &room : rooms) {
         for (const auto &bed : room.beds) {
+            m_baseBedsById.insert(bed.id, bed);
             auto *card = buildBedCard(room.roomNo, bed);
             m_monitorGrid->addWidget(
                 card,
@@ -209,6 +237,7 @@ void HomePage::renderBedCards(const QVector<Room> &rooms) {
                 cardIndex % columns,
                 Qt::AlignLeft | Qt::AlignTop);
             m_monitorCards.append(card);
+            m_bedCardsById.insert(bed.id, card);
             ++cardIndex;
         }
     }
@@ -219,64 +248,56 @@ void HomePage::renderBedCards(const QVector<Room> &rooms) {
     }
 }
 
-QFrame *HomePage::buildBedCard(const QString &roomNo, const Bed &bed) {
-    auto *card = new QFrame(m_monitorContent);
-    card->setFixedSize(240, 150);
+BedCard *HomePage::buildBedCard(const QString &roomNo, const Bed &bed) {
+    auto *card = new BedCard(m_monitorContent);
+    card->setRoomNo(roomNo);
 
-    QString level = QStringLiteral("normal");
-    const bool isEmptyLike = (bed.status == BedStatus::Empty || !bed.currentPatient.has_value());
-    if (isEmptyLike) {
-        level = QStringLiteral("empty");
-    } else if (bed.hr >= 110.0) {
-        level = QStringLiteral("critical");
-    } else if (bed.hrv >= 0.0 && bed.hrv < 0.6) {
-        level = QStringLiteral("warning");
+    const Bed merged = mergeRealtime(bed);
+    card->setData(merged);
+
+    const auto realtimeIt = m_realtimeByBedId.constFind(bed.id);
+    if (realtimeIt != m_realtimeByBedId.constEnd() && !realtimeIt->eventTime.isEmpty()) {
+        card->setRealtimeHint(QStringLiteral("更新时间 %1")
+            .arg(realtimeIt->eventTime.mid(11, 8)));
     }
-    if (level == QStringLiteral("empty")) {
-        card->setObjectName("monitorBedCardEmpty");
-    } else if (level == QStringLiteral("critical")) {
-        card->setObjectName("monitorBedCardCritical");
-    } else if (level == QStringLiteral("warning")) {
-        card->setObjectName("monitorBedCardWarning");
-    } else {
-        card->setObjectName("monitorBedCard");
-    }
-
-    auto *layout = new QVBoxLayout(card);
-    layout->setContentsMargins(10, 10, 10, 10);
-    layout->setSpacing(6);
-
-    auto *bedLabel = new QLabel(QStringLiteral("%1-%2").arg(roomNo, bed.bedNo), card);
-    bedLabel->setObjectName("monitorBedNo");
-    layout->addWidget(bedLabel);
-
-    if (isEmptyLike) {
-        auto *statusLabel = new QLabel(QStringLiteral("状态: 空床"), card);
-        statusLabel->setObjectName("monitorPatient");
-        layout->addWidget(statusLabel);
-    } else {
-        auto *patientLabel = new QLabel(
-            QStringLiteral("患者: %1").arg(bed.currentPatient->name), card);
-        patientLabel->setObjectName("monitorPatient");
-        layout->addWidget(patientLabel);
-
-        const QString hrText = bed.hr >= 0.0
-            ? QStringLiteral("HR: %1").arg(static_cast<int>(bed.hr))
-            : QStringLiteral("HR: --");
-        auto *hrLabel = new QLabel(hrText, card);
-        hrLabel->setObjectName("monitorMetric");
-        layout->addWidget(hrLabel);
-
-        const QString sqiText = bed.hrv >= 0.0
-            ? QStringLiteral("SQI: %1").arg(QString::number(bed.hrv, 'f', 2))
-            : QStringLiteral("SQI: --");
-        auto *sqiLabel = new QLabel(sqiText, card);
-        sqiLabel->setObjectName("monitorMetric");
-        layout->addWidget(sqiLabel);
-    }
-
-    layout->addStretch();
     return card;
+}
+
+Bed HomePage::mergeRealtime(const Bed &baseBed) const {
+    Bed merged = baseBed;
+    const auto it = m_realtimeByBedId.constFind(baseBed.id);
+    if (it != m_realtimeByBedId.constEnd()) {
+        if (it->hr >= 0.0) {
+            merged.hr = it->hr;
+        }
+        if (it->sqi >= 0.0) {
+            merged.sqi = it->sqi;
+            merged.hrv = it->sqi;
+        }
+    }
+    return merged;
+}
+
+void HomePage::applyRealtimeToVisibleBeds(const QVector<long long> &changedBedIds) const {
+    for (const long long bedId : changedBedIds) {
+        const auto cardIt = m_bedCardsById.constFind(bedId);
+        const auto baseIt = m_baseBedsById.constFind(bedId);
+        if (cardIt == m_bedCardsById.constEnd() || baseIt == m_baseBedsById.constEnd()) {
+            continue;
+        }
+
+        BedCard *card = cardIt.value();
+        const Bed merged = mergeRealtime(baseIt.value());
+        card->setData(merged);
+
+        const auto realtimeIt = m_realtimeByBedId.constFind(bedId);
+        if (realtimeIt != m_realtimeByBedId.constEnd() && !realtimeIt->eventTime.isEmpty()) {
+            card->setRealtimeHint(QStringLiteral("更新时间 %1")
+                .arg(realtimeIt->eventTime.mid(11, 8)));
+        } else {
+            card->setRealtimeHint(QStringLiteral("暂无实时数据"));
+        }
+    }
 }
 
 void HomePage::resizeEvent(QResizeEvent *event) {
@@ -288,8 +309,116 @@ void HomePage::resizeEvent(QResizeEvent *event) {
 }
 
 void HomePage::onNetworkError(const QString &message) {
-    Q_UNUSED(message);
-    // 主页阶段使用硬编码演示数据，不在右侧覆盖警报面板。
+    setWsStatus(QStringLiteral("WS 异常"), QStringLiteral("error"));
+    qWarning() << "[HomePage]" << message;
+}
+
+void HomePage::onWsConnected() {
+    setWsStatus(QStringLiteral("WS 已连接"), QStringLiteral("up"));
+}
+
+void HomePage::onWsDisconnected() {
+    setWsStatus(QStringLiteral("WS 已断开，重连中"), QStringLiteral("down"));
+}
+
+void HomePage::onWsTextMessage(const QString &message) {
+    const QJsonDocument doc = QJsonDocument::fromJson(message.toUtf8());
+    if (!doc.isObject()) {
+        return;
+    }
+
+    const QJsonObject obj = doc.object();
+    const QString type = obj.value(QStringLiteral("type")).toString();
+
+    if (type == QStringLiteral("subscribed")) {
+        const QString wardCode = obj.value(QStringLiteral("wardCode")).toString();
+        if (wardCode == m_currentWardCode) {
+            setWsStatus(QStringLiteral("已订阅 %1").arg(wardCode), QStringLiteral("syncing"));
+        }
+        return;
+    }
+    if (type == QStringLiteral("snapshot")) {
+        handleSnapshot(obj);
+        return;
+    }
+    if (type == QStringLiteral("vitals.batch_update")) {
+        handleBatchUpdate(obj);
+        return;
+    }
+    if (type == QStringLiteral("error")) {
+        const QString code = obj.value(QStringLiteral("code")).toString();
+        const QString err = obj.value(QStringLiteral("message")).toString();
+        onNetworkError(QStringLiteral("%1: %2").arg(code, err));
+        return;
+    }
+    if (type == QStringLiteral("pong")) {
+        return;
+    }
+}
+
+void HomePage::handleSnapshot(const QJsonObject &obj) {
+    const QString wardCode = obj.value(QStringLiteral("wardCode")).toString();
+    if (wardCode != m_currentWardCode) {
+        return;
+    }
+
+    m_currentWardVersion = static_cast<qint64>(obj.value(QStringLiteral("version")).toDouble(-1));
+    m_realtimeByBedId.clear();
+
+    QVector<long long> changedBedIds;
+    const QJsonArray patients = obj.value(QStringLiteral("patients")).toArray();
+    changedBedIds.reserve(patients.size());
+    for (const QJsonValue &value : patients) {
+        const QJsonObject p = value.toObject();
+        const long long bedId = static_cast<long long>(p.value(QStringLiteral("bedId")).toDouble());
+        RealtimeVitals v;
+        v.hr = p.value(QStringLiteral("hr")).toDouble(-1.0);
+        v.sqi = p.value(QStringLiteral("sqi")).toDouble(-1.0);
+        v.eventTime = p.value(QStringLiteral("eventTime")).toString();
+        m_realtimeByBedId.insert(bedId, v);
+        changedBedIds.append(bedId);
+    }
+
+    applyRealtimeToVisibleBeds(changedBedIds);
+    setWsStatus(QStringLiteral("实时中 v%1").arg(m_currentWardVersion), QStringLiteral("up"));
+}
+
+void HomePage::handleBatchUpdate(const QJsonObject &obj) {
+    const QString wardCode = obj.value(QStringLiteral("wardCode")).toString();
+    if (wardCode != m_currentWardCode) {
+        return;
+    }
+
+    const qint64 fromVersion = static_cast<qint64>(obj.value(QStringLiteral("fromVersion")).toDouble(-1));
+    const qint64 toVersion = static_cast<qint64>(obj.value(QStringLiteral("toVersion")).toDouble(-1));
+    if (m_currentWardVersion >= 0 && fromVersion >= 0 && m_currentWardVersion + 1 != fromVersion) {
+        setWsStatus(QStringLiteral("版本断档，正在重订阅"), QStringLiteral("error"));
+        emit wardChanged(m_currentWardCode);
+        return;
+    }
+
+    QVector<long long> changedBedIds;
+    const QJsonArray updates = obj.value(QStringLiteral("updates")).toArray();
+    changedBedIds.reserve(updates.size());
+    for (const QJsonValue &value : updates) {
+        const QJsonObject u = value.toObject();
+        const long long bedId = static_cast<long long>(u.value(QStringLiteral("bedId")).toDouble());
+        RealtimeVitals v = m_realtimeByBedId.value(bedId);
+        if (u.contains(QStringLiteral("hr")) && !u.value(QStringLiteral("hr")).isNull()) {
+            v.hr = u.value(QStringLiteral("hr")).toDouble(-1.0);
+        }
+        if (u.contains(QStringLiteral("sqi")) && !u.value(QStringLiteral("sqi")).isNull()) {
+            v.sqi = u.value(QStringLiteral("sqi")).toDouble(-1.0);
+        }
+        v.eventTime = u.value(QStringLiteral("eventTime")).toString();
+        m_realtimeByBedId.insert(bedId, v);
+        changedBedIds.append(bedId);
+    }
+
+    if (toVersion >= 0) {
+        m_currentWardVersion = toVersion;
+    }
+    applyRealtimeToVisibleBeds(changedBedIds);
 }
 
 void HomePage::renderMockAlerts() {

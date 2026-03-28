@@ -8,9 +8,12 @@
 #include <QGridLayout>
 #include <QTimer>
 #include <QVector>
+#include <QHash>
+#include <QJsonObject>
 
 #include "../../model/Room.h"
 #include "../widgets/AlertCard.h"
+#include "../widgets/BedCard.h"
 
 class QResizeEvent;
 
@@ -48,6 +51,10 @@ public slots:
      */
     void onNetworkError(const QString &message);
 
+    void onWsConnected();
+    void onWsDisconnected();
+    void onWsTextMessage(const QString &message);
+
 signals:
     /**
      * @brief 用户切换病区时发出
@@ -60,12 +67,18 @@ protected:
 private:
     void initUI();
     void updateClock();
+    void setWsStatus(const QString &text, const QString &state);
     void renderBedCards(const QVector<Room> &rooms);
-    QFrame *buildBedCard(const QString &roomNo, const Bed &bed);
+    BedCard *buildBedCard(const QString &roomNo, const Bed &bed);
+    Bed mergeRealtime(const Bed &baseBed) const;
+    void applyRealtimeToVisibleBeds(const QVector<long long> &changedBedIds) const;
+    void handleSnapshot(const QJsonObject &obj);
+    void handleBatchUpdate(const QJsonObject &obj);
     void renderMockAlerts();
 
     QComboBox *m_wardSelector = nullptr;
     QLabel *m_timeLabel = nullptr;
+    QLabel *m_wsStatusLabel = nullptr;
     QLabel *m_bellLabel = nullptr;
 
     QScrollArea *m_monitorScrollArea = nullptr;
@@ -77,8 +90,20 @@ private:
     QVBoxLayout *m_alertListLayout = nullptr;
 
     QTimer *m_clockTimer = nullptr;
-    QVector<QWidget *> m_monitorCards;
+    QVector<BedCard *> m_monitorCards;
     QVector<AlertCard *> m_alertCards;
     QVector<Room> m_currentRooms;
+    QHash<long long, BedCard *> m_bedCardsById;
+    QHash<long long, Bed> m_baseBedsById;
+
+    struct RealtimeVitals {
+        double hr = -1.0;
+        double sqi = -1.0;
+        QString eventTime;
+    };
+
+    QString m_currentWardCode;
+    qint64 m_currentWardVersion = -1;
+    QHash<long long, RealtimeVitals> m_realtimeByBedId;
 };
 

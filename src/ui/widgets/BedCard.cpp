@@ -3,19 +3,29 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QStyle>
+#include <QLocale>
 
 BedCard::BedCard(QWidget *parent) : QFrame(parent) {
     setObjectName("bedCard");
-    setFixedSize(180, 210);
+    setProperty("severity", QStringLiteral("normal"));
+    setFixedSize(240, 176);
     initUI();
+}
+
+void BedCard::setRoomNo(const QString &roomNo) {
+    m_roomNo = roomNo;
 }
 
 void BedCard::initUI() {
     auto *mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(0, 0, 0, 0);
+    mainLayout->setContentsMargins(10, 10, 10, 10);
     mainLayout->setSpacing(6);
 
-    // —— 顶部行：床位号 + 状态标签 ——
+    m_locationLabel = new QLabel(this);
+    m_locationLabel->setObjectName("monitorBedNo");
+    mainLayout->addWidget(m_locationLabel);
+
+    // 顶部行：床位号 + 状态标签
     auto *topRow = new QHBoxLayout();
     m_bedNoLabel = new QLabel(this);
     m_bedNoLabel->setObjectName("bedNo");
@@ -29,7 +39,7 @@ void BedCard::initUI() {
     topRow->addWidget(m_statusLabel);
     mainLayout->addLayout(topRow);
 
-    // —— 患者信息 ——
+    // 患者信息
     m_patientName = new QLabel(this);
     m_patientName->setObjectName("patientName");
     mainLayout->addWidget(m_patientName);
@@ -38,9 +48,11 @@ void BedCard::initUI() {
     m_patientGender->setObjectName("patientGender");
     mainLayout->addWidget(m_patientGender);
 
-    mainLayout->addStretch();
+    m_realtimeHint = new QLabel(QStringLiteral("暂无实时数据"), this);
+    m_realtimeHint->setObjectName("monitorMetric");
+    mainLayout->addWidget(m_realtimeHint);
 
-    // —— rPPG 指标占位面板 ——
+    // rPPG 指标面板
     auto *rppgFrame = new QFrame(this);
     rppgFrame->setObjectName("rppgPanel");
     auto *rppgLayout = new QHBoxLayout(rppgFrame);
@@ -59,37 +71,29 @@ void BedCard::initUI() {
     hrBox->addWidget(m_hrValue);
     rppgLayout->addLayout(hrBox);
 
-    // RR
-    auto *rrBox = new QVBoxLayout();
-    auto *rrLabel = new QLabel(QStringLiteral("RR"), rppgFrame);
-    rrLabel->setObjectName("rppgLabel");
-    rrLabel->setAlignment(Qt::AlignCenter);
-    m_rrValue = new QLabel(QStringLiteral("--"), rppgFrame);
-    m_rrValue->setObjectName("rppgValueRr");
-    m_rrValue->setAlignment(Qt::AlignCenter);
-    rrBox->addWidget(rrLabel);
-    rrBox->addWidget(m_rrValue);
-    rppgLayout->addLayout(rrBox);
-
-    // HRV
-    auto *hrvBox = new QVBoxLayout();
-    auto *hrvLabel = new QLabel(QStringLiteral("HRV"), rppgFrame);
-    hrvLabel->setObjectName("rppgLabel");
-    hrvLabel->setAlignment(Qt::AlignCenter);
-    m_hrvValue = new QLabel(QStringLiteral("--"), rppgFrame);
-    m_hrvValue->setObjectName("rppgValueHrv");
-    m_hrvValue->setAlignment(Qt::AlignCenter);
-    hrvBox->addWidget(hrvLabel);
-    hrvBox->addWidget(m_hrvValue);
-    rppgLayout->addLayout(hrvBox);
+    auto *sqiBox = new QVBoxLayout();
+    auto *sqiLabel = new QLabel(QStringLiteral("SQI"), rppgFrame);
+    sqiLabel->setObjectName("rppgLabel");
+    sqiLabel->setAlignment(Qt::AlignCenter);
+    m_sqiValue = new QLabel(QStringLiteral("--"), rppgFrame);
+    m_sqiValue->setObjectName("rppgValueHrv");
+    m_sqiValue->setAlignment(Qt::AlignCenter);
+    sqiBox->addWidget(sqiLabel);
+    sqiBox->addWidget(m_sqiValue);
+    rppgLayout->addLayout(sqiBox);
 
     mainLayout->addWidget(rppgFrame);
+    mainLayout->addStretch();
 }
 
 void BedCard::setData(const Bed &bed) {
+    m_locationLabel->setText(m_roomNo.isEmpty()
+        ? QStringLiteral("床位监测")
+        : QStringLiteral("病房 %1").arg(m_roomNo));
     m_bedNoLabel->setText(QStringLiteral("床位 %1").arg(bed.bedNo));
     m_statusLabel->setText(bedStatusDisplayText(bed.status));
     applyStatusStyle(bed.status);
+    applySeverityStyle(bed);
 
     if (bed.currentPatient.has_value()) {
         m_patientName->setText(bed.currentPatient->name);
@@ -105,12 +109,18 @@ void BedCard::setData(const Bed &bed) {
     m_hrValue->setText(bed.hr >= 0
         ? QString::number(static_cast<int>(bed.hr))
         : QStringLiteral("--"));
-    m_rrValue->setText(bed.rr >= 0
-        ? QString::number(static_cast<int>(bed.rr))
+
+    m_sqiValue->setText(bed.sqi >= 0
+        ? QLocale().toString(bed.sqi, 'f', 2)
         : QStringLiteral("--"));
-    m_hrvValue->setText(bed.hrv >= 0
-        ? QString::number(static_cast<int>(bed.hrv))
-        : QStringLiteral("--"));
+
+    if (bed.hr < 0 && bed.sqi < 0) {
+        setRealtimeHint(QStringLiteral("暂无实时数据"));
+    }
+}
+
+void BedCard::setRealtimeHint(const QString &hintText) {
+    m_realtimeHint->setText(hintText);
 }
 
 void BedCard::applyStatusStyle(BedStatus status) {
@@ -138,5 +148,22 @@ void BedCard::applyStatusStyle(BedStatus status) {
     // 对象名变化后刷新样式
     m_statusLabel->style()->unpolish(m_statusLabel);
     m_statusLabel->style()->polish(m_statusLabel);
+}
+
+void BedCard::applySeverityStyle(const Bed &bed) {
+    QString severity = QStringLiteral("normal");
+    if (bed.status == BedStatus::Empty || !bed.currentPatient.has_value()) {
+        severity = QStringLiteral("empty");
+    } else if (bed.hr >= 110.0) {
+        severity = QStringLiteral("critical");
+    } else if (bed.sqi >= 0.0 && bed.sqi < 0.6) {
+        severity = QStringLiteral("warning");
+    }
+
+    if (property("severity").toString() != severity) {
+        setProperty("severity", severity);
+        style()->unpolish(this);
+        style()->polish(this);
+    }
 }
 

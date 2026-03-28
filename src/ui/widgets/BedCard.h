@@ -18,10 +18,14 @@ class BedCard : public QFrame {
 public:
     explicit BedCard(QWidget *parent = nullptr);
 
+    void setRoomNo(const QString &roomNo);
+
     /**
      * @brief 用床位数据刷新卡片内容
      */
     void setData(const Bed &bed);
+
+    void setRealtimeHint(const QString &hintText);
 
 private:
     void initUI();
@@ -30,15 +34,19 @@ private:
      * @brief 根据状态设置状态标签的动态属性，触发 QSS 样式变更
      */
     void applyStatusStyle(BedStatus status);
+    void applySeverityStyle(const Bed &bed);
 
+    QLabel *m_locationLabel = nullptr;
     QLabel *m_bedNoLabel    = nullptr;
     QLabel *m_statusLabel   = nullptr;
     QLabel *m_patientName   = nullptr;
     QLabel *m_patientGender = nullptr;
+    QLabel *m_realtimeHint  = nullptr;
 
-    // rPPG 指标占位
+    // rPPG 指标
     QLabel *m_hrValue  = nullptr;
-    QLabel *m_rrValue  = nullptr;
-    QLabel *m_hrvValue = nullptr;
+    QLabel *m_sqiValue = nullptr;
+
+    QString m_roomNo;
 };
 

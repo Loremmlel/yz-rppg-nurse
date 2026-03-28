@@ -3,6 +3,7 @@
 #include <QDebug>
 #include <QUrlQuery>
 #include <QDateTime>
+#include <QJsonDocument>
 
 WebSocketClient::WebSocketClient(QObject *parent)
     : QObject(parent),
@@ -20,7 +21,8 @@ WebSocketClient::WebSocketClient(QObject *parent)
             this, &WebSocketClient::attemptReconnect);
 
     const AppConfig cfg = ConfigService::instance()->config();
-    onConfigChanged(cfg);
+    m_host = cfg.serverHost;
+    m_port = cfg.serverPort;
 
     connect(ConfigService::instance(), &ConfigService::configChanged,
             this, &WebSocketClient::onConfigChanged);
@@ -75,6 +77,33 @@ void WebSocketClient::sendTextMessage(const QString &message) const {
     m_socket->sendTextMessage(message);
 }
 
+void WebSocketClient::setWardSubscription(const QString &wardCode) {
+    if (m_targetWardCode == wardCode) {
+        return;
+    }
+
+    const QString previousWard = m_targetWardCode;
+    m_targetWardCode = wardCode;
+
+    if (!isConnected()) {
+        return;
+    }
+
+    if (!previousWard.isEmpty()) {
+        sendUnsubscribe(previousWard);
+    }
+    if (!m_targetWardCode.isEmpty()) {
+        sendSubscribe(m_targetWardCode);
+    }
+}
+
+void WebSocketClient::sendPing(qint64 ts) {
+    QJsonObject obj;
+    obj.insert(QStringLiteral("type"), QStringLiteral("ping"));
+    obj.insert(QStringLiteral("ts"), ts);
+    sendJsonObject(obj);
+}
+
 void WebSocketClient::onConfigChanged(const AppConfig &config) {
     const bool changed = m_host != config.serverHost
                          || m_port != config.serverPort;
@@ -91,6 +120,11 @@ void WebSocketClient::onConnected() {
     m_connectingInProgress = false;
     m_reconnectAttempts = 0;
     m_reconnectTimer->stop();
+
+    if (!m_targetWardCode.isEmpty()) {
+        sendSubscribe(m_targetWardCode);
+    }
+
     emit connected();
 }
 
@@ -130,11 +164,44 @@ void WebSocketClient::attemptReconnect() {
 
 QUrl WebSocketClient::buildUrl() const {
     QUrl url;
-    url.setScheme(QStringLiteral("ws-nurse"));
+    url.setScheme(m_port == 443 ? QStringLiteral("wss") : QStringLiteral("ws"));
     url.setHost(m_host);
     url.setPort(m_port);
     url.setPath(QStringLiteral("/ws/nurse"));
     return url;
+}
+
+void WebSocketClient::sendJsonObject(const QJsonObject &obj) const {
+    sendTextMessage(QString::fromUtf8(QJsonDocument(obj).toJson(QJsonDocument::Compact)));
+}
+
+QString WebSocketClient::nextRequestId() {
+    ++m_requestSeq;
+    return QStringLiteral("req-%1").arg(m_requestSeq);
+}
+
+void WebSocketClient::sendSubscribe(const QString &wardCode) {
+    if (wardCode.isEmpty()) {
+        return;
+    }
+
+    QJsonObject obj;
+    obj.insert(QStringLiteral("type"), QStringLiteral("subscribe"));
+    obj.insert(QStringLiteral("requestId"), nextRequestId());
+    obj.insert(QStringLiteral("wardCode"), wardCode);
+    sendJsonObject(obj);
+}
+
+void WebSocketClient::sendUnsubscribe(const QString &wardCode) {
+    if (wardCode.isEmpty()) {
+        return;
+    }
+
+    QJsonObject obj;
+    obj.insert(QStringLiteral("type"), QStringLiteral("unsubscribe"));
+    obj.insert(QStringLiteral("requestId"), nextRequestId());
+    obj.insert(QStringLiteral("wardCode"), wardCode);
+    sendJsonObject(obj);
 }
 
 void WebSocketClient::logDropped(const QString &what) const {

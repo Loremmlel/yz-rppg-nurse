@@ -10,6 +10,7 @@ void applyMockVitals(QVector<Room> &rooms) {
     for (auto &room : rooms) {
         for (auto &bed : room.beds) {
             bed.hr = -1.0;
+            bed.sqi = -1.0;
             bed.hrv = -1.0;
 
             if (bed.status != BedStatus::Occupied) {
@@ -19,12 +20,15 @@ void applyMockVitals(QVector<Room> &rooms) {
             // 保留少量固定样例，便于验证危急/警告态。
             if (room.roomNo == QStringLiteral("101") && bed.bedNo == QStringLiteral("1")) {
                 bed.hr = 120.0;
+                bed.sqi = 0.91;
                 bed.hrv = 0.91;
             } else if (room.roomNo == QStringLiteral("102") && bed.bedNo == QStringLiteral("2")) {
                 bed.hr = 70.0;
+                bed.sqi = 0.40;
                 bed.hrv = 0.40;
             } else {
                 bed.hr = 72.0 + (occupiedIndex % 6) * 3.0;
+                bed.sqi = 0.72 + (occupiedIndex % 4) * 0.05;
                 bed.hrv = 0.72 + (occupiedIndex % 4) * 0.05;
             }
 
