@@ -34,6 +34,7 @@ void BedCard::initUI() {
     m_statusLabel = new QLabel(this);
     m_statusLabel->setObjectName("bedStatusUnknown");
     m_statusLabel->setAlignment(Qt::AlignCenter);
+    m_statusLabel->setFixedWidth(56);
 
     topRow->addWidget(m_bedNoLabel);
     topRow->addStretch();
@@ -43,14 +44,17 @@ void BedCard::initUI() {
     // 患者信息
     m_patientName = new QLabel(this);
     m_patientName->setObjectName("patientName");
+    m_patientName->setFixedHeight(24);
     mainLayout->addWidget(m_patientName);
 
     m_patientGender = new QLabel(this);
     m_patientGender->setObjectName("patientGender");
+    m_patientGender->setFixedHeight(20);
     mainLayout->addWidget(m_patientGender);
 
     m_realtimeHint = new QLabel(QStringLiteral("暂无实时数据"), this);
     m_realtimeHint->setObjectName("monitorMetric");
+    m_realtimeHint->setFixedHeight(24);
     mainLayout->addWidget(m_realtimeHint);
 
     // rPPG 指标面板
@@ -100,11 +104,9 @@ void BedCard::setData(const Bed &bed) {
     if (bed.currentPatient.has_value()) {
         m_patientName->setText(bed.currentPatient->name);
         m_patientGender->setText(bed.currentPatient->gender);
-        m_patientName->show();
-        m_patientGender->show();
     } else {
-        m_patientName->hide();
-        m_patientGender->hide();
+        m_patientName->setText(QStringLiteral("暂无患者"));
+        m_patientGender->setText(QStringLiteral("--"));
     }
 
     // rPPG 指标：-1 表示暂无数据
@@ -116,9 +118,9 @@ void BedCard::setData(const Bed &bed) {
         ? QLocale().toString(bed.sqi, 'f', 2)
         : QStringLiteral("--"));
 
-    if (bed.hr < 0 && bed.sqi < 0) {
-        setRealtimeHint(QStringLiteral("暂无实时数据"));
-    }
+    setRealtimeHint(bed.hr < 0 && bed.sqi < 0
+        ? QStringLiteral("暂无实时数据")
+        : QStringLiteral("实时数据已同步"));
 }
 
 void BedCard::setRealtimeHint(const QString &hintText) {

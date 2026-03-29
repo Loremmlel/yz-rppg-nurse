@@ -248,6 +248,7 @@ QLabel#bedStatusEmpty {
     font-weight: bold;
     border-radius: 4px;
     padding: 2px 8px;
+    min-width: 56px;
 }
 
 QLabel#bedStatusOccupied {
@@ -255,6 +256,7 @@ QLabel#bedStatusOccupied {
     font-weight: bold;
     border-radius: 4px;
     padding: 2px 8px;
+    min-width: 56px;
 }
 
 QLabel#bedStatusMaintaining {
@@ -262,6 +264,7 @@ QLabel#bedStatusMaintaining {
     font-weight: bold;
     border-radius: 4px;
     padding: 2px 8px;
+    min-width: 56px;
 }
 
 QLabel#bedStatusReserved {
@@ -269,6 +272,7 @@ QLabel#bedStatusReserved {
     font-weight: bold;
     border-radius: 4px;
     padding: 2px 8px;
+    min-width: 56px;
 }
 
 QLabel#bedStatusUnknown {
@@ -276,6 +280,7 @@ QLabel#bedStatusUnknown {
     font-weight: bold;
     border-radius: 4px;
     padding: 2px 8px;
+    min-width: 56px;
 }
 
 QLabel#bedStatusEmpty {
@@ -308,11 +313,17 @@ QLabel#patientName {
     font-size: 13px;
     color: #212529;
     font-weight: bold;
+    min-height: 20px;
 }
 
 QLabel#patientGender {
     font-size: 12px;
     color: #6C757D;
+    min-height: 18px;
+}
+
+QLabel#monitorMetric {
+    min-height: 20px;
 }
 
 /* ---------- rPPG 指标占位 ---------- */

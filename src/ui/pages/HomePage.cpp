@@ -81,8 +81,8 @@ void HomePage::initUI() {
     m_monitorContent->setObjectName("monitorContent");
     m_monitorGrid = new QGridLayout(m_monitorContent);
     m_monitorGrid->setContentsMargins(0, 0, 0, 0);
-    m_monitorGrid->setHorizontalSpacing(6);
-    m_monitorGrid->setVerticalSpacing(6);
+    m_monitorGrid->setHorizontalSpacing(8);
+    m_monitorGrid->setVerticalSpacing(8);
     m_monitorGrid->setAlignment(Qt::AlignLeft | Qt::AlignTop);
 
     m_emptyHint = new QLabel(QStringLiteral("请选择病区，或等待数据加载..."), m_monitorContent);
