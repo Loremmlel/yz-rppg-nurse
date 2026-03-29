@@ -8,7 +8,8 @@
 BedCard::BedCard(QWidget *parent) : QFrame(parent) {
     setObjectName("bedCard");
     setProperty("severity", QStringLiteral("normal"));
-    setFixedSize(240, 176);
+    setFixedWidth(240);
+    setMinimumHeight(212);
     initUI();
 }
 
@@ -18,8 +19,8 @@ void BedCard::setRoomNo(const QString &roomNo) {
 
 void BedCard::initUI() {
     auto *mainLayout = new QVBoxLayout(this);
-    mainLayout->setContentsMargins(10, 10, 10, 10);
-    mainLayout->setSpacing(6);
+    mainLayout->setContentsMargins(8, 8, 8, 8);
+    mainLayout->setSpacing(4);
 
     m_locationLabel = new QLabel(this);
     m_locationLabel->setObjectName("monitorBedNo");
@@ -55,6 +56,7 @@ void BedCard::initUI() {
     // rPPG 指标面板
     auto *rppgFrame = new QFrame(this);
     rppgFrame->setObjectName("rppgPanel");
+    rppgFrame->setFixedHeight(64);
     auto *rppgLayout = new QHBoxLayout(rppgFrame);
     rppgLayout->setContentsMargins(4, 4, 4, 4);
     rppgLayout->setSpacing(8);
@@ -128,9 +130,10 @@ void BedCard::applyStatusStyle(BedStatus status) {
     switch (status) {
         case BedStatus::Empty:       statusType = "empty"; break;
         case BedStatus::Occupied:    statusType = "occupied"; break;
+        case BedStatus::Online:      statusType = "occupied"; break;
         case BedStatus::Maintaining: statusType = "maintaining"; break;
         case BedStatus::Reserved:    statusType = "reserved"; break;
-        default:                     statusType = "empty"; break;
+        default:                     statusType = "unknown"; break;
     }
 
     if (statusType == "empty") {
@@ -152,7 +155,7 @@ void BedCard::applyStatusStyle(BedStatus status) {
 
 void BedCard::applySeverityStyle(const Bed &bed) {
     QString severity = QStringLiteral("normal");
-    if (bed.status == BedStatus::Empty || !bed.currentPatient.has_value()) {
+    if (bed.status == BedStatus::Empty) {
         severity = QStringLiteral("empty");
     } else if (bed.hr >= 110.0) {
         severity = QStringLiteral("critical");

@@ -10,7 +10,7 @@
  * 以紧凑的卡片形式展示单个床位信息：
  *  - 床位号 / 状态
  *  - 患者姓名和性别（仅在住状态）
- *  - rPPG 指标占位 (HR / RR / HRV)
+ *  - rPPG 指标占位 (HR / SQI)
  */
 class BedCard : public QFrame {
     Q_OBJECT

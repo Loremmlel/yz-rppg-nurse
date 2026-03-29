@@ -11,6 +11,7 @@
 enum class BedStatus {
     Empty,
     Occupied,
+    Online,
     Maintaining,
     Reserved,
     Unknown
@@ -22,6 +23,7 @@ enum class BedStatus {
 inline BedStatus bedStatusFromString(const QString &s) {
     if (s == "EMPTY")       return BedStatus::Empty;
     if (s == "OCCUPIED")    return BedStatus::Occupied;
+    if (s == "ONLINE")      return BedStatus::Online;
     if (s == "MAINTAINING") return BedStatus::Maintaining;
     if (s == "RESERVED")    return BedStatus::Reserved;
     return BedStatus::Unknown;
@@ -34,6 +36,7 @@ inline QString bedStatusDisplayText(BedStatus status) {
     switch (status) {
         case BedStatus::Empty:       return QStringLiteral("空床");
         case BedStatus::Occupied:    return QStringLiteral("在住");
+        case BedStatus::Online:      return QStringLiteral("在线");
         case BedStatus::Maintaining: return QStringLiteral("维护中");
         case BedStatus::Reserved:    return QStringLiteral("已预约");
         default:                     return QStringLiteral("未知");
@@ -56,7 +59,6 @@ struct Bed {
     // rPPG 指标占位 —— 后续由实时推送填充
     double hr  = -1.0;
     double sqi = -1.0;
-    double rr  = -1.0;
     double hrv = -1.0; // 兼容旧逻辑，逐步迁移到 sqi
 
     /**
@@ -64,10 +66,20 @@ struct Bed {
      */
     static Bed fromJson(const QJsonObject &obj) {
         Bed b;
+        const auto readMetricOrDefault = [&obj](const char *key, double fallback) {
+            if (!obj.contains(key) || obj.value(key).isNull()) {
+                return fallback;
+            }
+            return obj.value(key).toDouble(fallback);
+        };
+
         b.id       = static_cast<long long>(obj.value("id").toDouble());
         b.bedNo    = obj.value("bedNo").toString();
         b.deviceSn = obj.value("deviceSn").toString();
         b.status   = bedStatusFromString(obj.value("status").toString());
+        b.hr       = readMetricOrDefault("hr", -1.0);
+        b.sqi      = readMetricOrDefault("sqi", -1.0);
+        b.hrv      = readMetricOrDefault("hrv", b.sqi);
 
         if (obj.contains("currentPatient") && !obj.value("currentPatient").isNull()) {
             b.currentPatient = Patient::fromJson(obj.value("currentPatient").toObject());
