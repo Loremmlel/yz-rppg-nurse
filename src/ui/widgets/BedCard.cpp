@@ -161,7 +161,7 @@ void BedCard::applySeverityStyle(const Bed &bed) {
         severity = QStringLiteral("empty");
     } else if (bed.hr >= 110.0) {
         severity = QStringLiteral("critical");
-    } else if (bed.sqi >= 0.0 && bed.sqi < 0.6) {
+    } else if (bed.sqi >= 0.0 && bed.sqi < 0.5) {
         severity = QStringLiteral("warning");
     }
 

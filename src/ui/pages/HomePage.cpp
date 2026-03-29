@@ -9,6 +9,7 @@
 #include <QJsonDocument>
 #include <QStyle>
 #include <QDebug>
+#include "../../util/TimeFormatUtil.h"
 
 HomePage::HomePage(QWidget *parent) : QWidget(parent) {
     initUI();
@@ -258,7 +259,7 @@ BedCard *HomePage::buildBedCard(const QString &roomNo, const Bed &bed) {
     const auto realtimeIt = m_realtimeByBedId.constFind(bed.id);
     if (realtimeIt != m_realtimeByBedId.constEnd() && !realtimeIt->eventTime.isEmpty()) {
         card->setRealtimeHint(QStringLiteral("更新时间 %1")
-            .arg(realtimeIt->eventTime.mid(11, 8)));
+            .arg(util::formatIso8601ToLocalTime(realtimeIt->eventTime)));
     }
     return card;
 }
@@ -293,7 +294,7 @@ void HomePage::applyRealtimeToVisibleBeds(const QVector<long long> &changedBedId
         const auto realtimeIt = m_realtimeByBedId.constFind(bedId);
         if (realtimeIt != m_realtimeByBedId.constEnd() && !realtimeIt->eventTime.isEmpty()) {
             card->setRealtimeHint(QStringLiteral("更新时间 %1")
-                .arg(realtimeIt->eventTime.mid(11, 8)));
+                .arg(util::formatIso8601ToLocalTime(realtimeIt->eventTime)));
         } else {
             card->setRealtimeHint(QStringLiteral("暂无实时数据"));
         }
