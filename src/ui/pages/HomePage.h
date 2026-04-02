@@ -9,10 +9,10 @@
 #include <QTimer>
 #include <QVector>
 #include <QHash>
-#include <QSet>
 #include <QJsonObject>
 
 #include "../../model/Room.h"
+#include "AlarmStateStore.h"
 #include "../widgets/AlertCard.h"
 #include "../widgets/BedCard.h"
 
@@ -75,16 +75,9 @@ private:
     void applyRealtimeToVisibleBeds(const QVector<long long> &changedBedIds) const;
     void handleSnapshot(const QJsonObject &obj);
     void handleBatchUpdate(const QJsonObject &obj);
-    void handleAlarmTrigger(const QJsonObject &obj);
-    void handleAlarmResolve(const QJsonObject &obj);
     void renderAlarmCards();
     void clearAlertCards();
-    void clearActiveAlarms();
-    QString buildAlarmKey(const QJsonObject &obj) const;
-    QString buildAlarmFingerprint(const QString &key, const QString &type, const QString &timestamp) const;
-    QString alarmLevelForType(const QString &type, const QString &alarmType) const;
-    QString alarmTypeDisplayName(const QString &alarmType) const;
-    QString bedDisplayCode(long long bedId) const;
+    void resetAlarmState();
 
     QComboBox *m_wardSelector = nullptr;
     QLabel *m_timeLabel = nullptr;
@@ -116,18 +109,6 @@ private:
     QString m_currentWardCode;
     qint64 m_currentWardVersion = -1;
     QHash<long long, RealtimeVitals> m_realtimeByBedId;
-
-    struct AlarmItem {
-        QString key;
-        QString type;
-        QString wardCode;
-        long long bedId = 0;
-        QString alarmType;
-        QString message;
-        QString timestamp;
-    };
-
-    QHash<QString, AlarmItem> m_activeAlarmsByKey;
-    QSet<QString> m_seenAlarmFingerprints;
+    AlarmStateStore m_alarmState;
 };
 
