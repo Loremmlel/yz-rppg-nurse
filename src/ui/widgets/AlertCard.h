@@ -1,7 +1,6 @@
 #pragma once
 #include <QFrame>
 #include <QLabel>
-#include <QPushButton>
 
 /**
  * @brief 警报卡片组件
@@ -14,10 +13,8 @@ class AlertCard : public QFrame {
 public:
     struct Data {
         QString level;
-        QString time;
-        QString bedCode;
-        QString message;
-        QString value;
+        QString title;
+        QString detail;
     };
 
     explicit AlertCard(QWidget *parent = nullptr);
@@ -32,8 +29,7 @@ private:
     void applyLevelStyle(const QString &level);
 
     QLabel *m_levelLabel = nullptr;
+    QLabel *m_titleLabel = nullptr;
     QLabel *m_contentLabel = nullptr;
-    QPushButton *m_ackBtn = nullptr;
-    QPushButton *m_viewBtn = nullptr;
 };
 

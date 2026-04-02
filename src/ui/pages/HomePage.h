@@ -9,6 +9,7 @@
 #include <QTimer>
 #include <QVector>
 #include <QHash>
+#include <QSet>
 #include <QJsonObject>
 
 #include "../../model/Room.h"
@@ -70,11 +71,20 @@ private:
     void setWsStatus(const QString &text, const QString &state);
     void renderBedCards(const QVector<Room> &rooms);
     BedCard *buildBedCard(const QString &roomNo, const Bed &bed);
-    Bed mergeRealtime(const Bed &baseBed) const;
+    [[nodiscard]] Bed mergeRealtime(const Bed &baseBed) const;
     void applyRealtimeToVisibleBeds(const QVector<long long> &changedBedIds) const;
     void handleSnapshot(const QJsonObject &obj);
     void handleBatchUpdate(const QJsonObject &obj);
-    void renderMockAlerts();
+    void handleAlarmTrigger(const QJsonObject &obj);
+    void handleAlarmResolve(const QJsonObject &obj);
+    void renderAlarmCards();
+    void clearAlertCards();
+    void clearActiveAlarms();
+    QString buildAlarmKey(const QJsonObject &obj) const;
+    QString buildAlarmFingerprint(const QString &key, const QString &type, const QString &timestamp) const;
+    QString alarmLevelForType(const QString &type, const QString &alarmType) const;
+    QString alarmTypeDisplayName(const QString &alarmType) const;
+    QString bedDisplayCode(long long bedId) const;
 
     QComboBox *m_wardSelector = nullptr;
     QLabel *m_timeLabel = nullptr;
@@ -95,6 +105,7 @@ private:
     QVector<Room> m_currentRooms;
     QHash<long long, BedCard *> m_bedCardsById;
     QHash<long long, Bed> m_baseBedsById;
+    QHash<long long, QString> m_bedDisplayById;
 
     struct RealtimeVitals {
         double hr = -1.0;
@@ -105,5 +116,18 @@ private:
     QString m_currentWardCode;
     qint64 m_currentWardVersion = -1;
     QHash<long long, RealtimeVitals> m_realtimeByBedId;
+
+    struct AlarmItem {
+        QString key;
+        QString type;
+        QString wardCode;
+        long long bedId = 0;
+        QString alarmType;
+        QString message;
+        QString timestamp;
+    };
+
+    QHash<QString, AlarmItem> m_activeAlarmsByKey;
+    QSet<QString> m_seenAlarmFingerprints;
 };
 

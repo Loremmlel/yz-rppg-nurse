@@ -4,11 +4,11 @@
 #include <QFrame>
 #include <QDateTime>
 #include <QResizeEvent>
-#include <QPushButton>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QStyle>
 #include <QDebug>
+#include <algorithm>
 #include "../../util/TimeFormatUtil.h"
 
 HomePage::HomePage(QWidget *parent) : QWidget(parent) {
@@ -51,7 +51,7 @@ void HomePage::initUI() {
     m_wsStatusLabel->setProperty("state", QStringLiteral("down"));
     topLayout->addWidget(m_wsStatusLabel);
 
-    m_bellLabel = new QLabel(QStringLiteral("警报 3"), topBar);
+    m_bellLabel = new QLabel(QStringLiteral("警报 0"), topBar);
     m_bellLabel->setObjectName("alarmBadge");
     topLayout->addWidget(m_bellLabel);
     topLayout->addStretch();
@@ -105,14 +105,6 @@ void HomePage::initUI() {
     alertTitle->setObjectName("panelTitle");
     alertHeader->addWidget(alertTitle);
     alertHeader->addStretch();
-
-    auto *ackAllBtn = new QPushButton(QStringLiteral("全部确认"), alertPanel);
-    ackAllBtn->setObjectName("panelActionButton");
-    alertHeader->addWidget(ackAllBtn);
-
-    auto *muteBtn = new QPushButton(QStringLiteral("静音"), alertPanel);
-    muteBtn->setObjectName("panelActionButton");
-    alertHeader->addWidget(muteBtn);
     alertLayout->addLayout(alertHeader);
 
     m_alertListContainer = new QWidget(alertPanel);
@@ -132,7 +124,7 @@ void HomePage::initUI() {
     bodyLayout->addWidget(alertPanel, 1);
     pageLayout->addLayout(bodyLayout, 1);
 
-    renderMockAlerts();
+    renderAlarmCards();
     updateClock();
     setWsStatus(QStringLiteral("WS 连接中"), QStringLiteral("syncing"));
     m_clockTimer = new QTimer(this);
@@ -147,6 +139,7 @@ void HomePage::initUI() {
                     m_currentWardCode = text;
                     m_currentWardVersion = -1;
                     m_realtimeByBedId.clear();
+                    clearActiveAlarms();
                     setWsStatus(QStringLiteral("订阅中 %1").arg(text), QStringLiteral("syncing"));
                     emit wardChanged(text);
                 }
@@ -206,6 +199,7 @@ void HomePage::onRoomsReady(const QString &wardCode, const QVector<Room> &rooms)
 void HomePage::renderBedCards(const QVector<Room> &rooms) {
     m_bedCardsById.clear();
     m_baseBedsById.clear();
+    m_bedDisplayById.clear();
 
     // 清除旧卡片
     while (m_monitorGrid->count() > 0) {
@@ -231,6 +225,7 @@ void HomePage::renderBedCards(const QVector<Room> &rooms) {
     for (const auto &room : rooms) {
         for (const auto &bed : room.beds) {
             m_baseBedsById.insert(bed.id, bed);
+            m_bedDisplayById.insert(bed.id, QStringLiteral("%1-%2").arg(room.roomNo, bed.bedNo));
             auto *card = buildBedCard(room.roomNo, bed);
             m_monitorGrid->addWidget(
                 card,
@@ -320,6 +315,8 @@ void HomePage::onWsConnected() {
 
 void HomePage::onWsDisconnected() {
     setWsStatus(QStringLiteral("WS 已断开，重连中"), QStringLiteral("down"));
+    // 清空活跃告警，避免重连后残留旧状态。
+    clearActiveAlarms();
 }
 
 void HomePage::onWsTextMessage(const QString &message) {
@@ -346,6 +343,14 @@ void HomePage::onWsTextMessage(const QString &message) {
         handleBatchUpdate(obj);
         return;
     }
+    if (type == QStringLiteral("alarm.trigger")) {
+        handleAlarmTrigger(obj);
+        return;
+    }
+    if (type == QStringLiteral("alarm.resolve")) {
+        handleAlarmResolve(obj);
+        return;
+    }
     if (type == QStringLiteral("error")) {
         const QString code = obj.value(QStringLiteral("code")).toString();
         const QString err = obj.value(QStringLiteral("message")).toString();
@@ -369,7 +374,7 @@ void HomePage::handleSnapshot(const QJsonObject &obj) {
     QVector<long long> changedBedIds;
     const QJsonArray patients = obj.value(QStringLiteral("patients")).toArray();
     changedBedIds.reserve(patients.size());
-    for (const QJsonValue &value : patients) {
+    for (const auto &value : patients) {
         const QJsonObject p = value.toObject();
         const long long bedId = static_cast<long long>(p.value(QStringLiteral("bedId")).toDouble());
         RealtimeVitals v;
@@ -401,7 +406,7 @@ void HomePage::handleBatchUpdate(const QJsonObject &obj) {
     QVector<long long> changedBedIds;
     const QJsonArray updates = obj.value(QStringLiteral("updates")).toArray();
     changedBedIds.reserve(updates.size());
-    for (const QJsonValue &value : updates) {
+    for (const auto &value : updates) {
         const QJsonObject u = value.toObject();
         const long long bedId = static_cast<long long>(u.value(QStringLiteral("bedId")).toDouble());
         RealtimeVitals v = m_realtimeByBedId.value(bedId);
@@ -422,7 +427,61 @@ void HomePage::handleBatchUpdate(const QJsonObject &obj) {
     applyRealtimeToVisibleBeds(changedBedIds);
 }
 
-void HomePage::renderMockAlerts() {
+void HomePage::handleAlarmTrigger(const QJsonObject &obj) {
+    const QString wardCode = obj.value(QStringLiteral("wardCode")).toString();
+    if (wardCode != m_currentWardCode) {
+        return;
+    }
+
+    const QString key = buildAlarmKey(obj);
+    const QString type = obj.value(QStringLiteral("type")).toString();
+    const QString timestamp = obj.value(QStringLiteral("timestamp")).toString();
+    if (key.isEmpty() || type.isEmpty() || timestamp.isEmpty()) {
+        return;
+    }
+
+    const QString fingerprint = buildAlarmFingerprint(key, type, timestamp);
+    if (m_seenAlarmFingerprints.contains(fingerprint)) {
+        return;
+    }
+    m_seenAlarmFingerprints.insert(fingerprint);
+
+    AlarmItem item;
+    item.key = key;
+    item.type = type;
+    item.wardCode = wardCode;
+    item.bedId = static_cast<long long>(obj.value(QStringLiteral("bedId")).toDouble());
+    item.alarmType = obj.value(QStringLiteral("alarmType")).toString();
+    item.message = obj.value(QStringLiteral("message")).toString();
+    item.timestamp = timestamp;
+    m_activeAlarmsByKey.insert(key, item);
+    renderAlarmCards();
+}
+
+void HomePage::handleAlarmResolve(const QJsonObject &obj) {
+    const QString wardCode = obj.value(QStringLiteral("wardCode")).toString();
+    if (wardCode != m_currentWardCode) {
+        return;
+    }
+
+    const QString key = buildAlarmKey(obj);
+    const QString type = obj.value(QStringLiteral("type")).toString();
+    const QString timestamp = obj.value(QStringLiteral("timestamp")).toString();
+    if (key.isEmpty() || type.isEmpty() || timestamp.isEmpty()) {
+        return;
+    }
+
+    const QString fingerprint = buildAlarmFingerprint(key, type, timestamp);
+    if (m_seenAlarmFingerprints.contains(fingerprint)) {
+        return;
+    }
+    m_seenAlarmFingerprints.insert(fingerprint);
+
+    m_activeAlarmsByKey.remove(key);
+    renderAlarmCards();
+}
+
+void HomePage::clearAlertCards() {
     while (m_alertListLayout->count() > 0) {
         auto *item = m_alertListLayout->takeAt(0);
         if (item->widget()) {
@@ -431,21 +490,106 @@ void HomePage::renderMockAlerts() {
         delete item;
     }
     m_alertCards.clear();
+}
 
-    const QVector<AlertCard::Data> alerts = {
-        {QStringLiteral("critical"), QStringLiteral("10:05:30"), QStringLiteral("101-1"), QStringLiteral("心率过高"), QStringLiteral("120 bpm")},
-        {QStringLiteral("warning"), QStringLiteral("10:04:10"), QStringLiteral("102-2"), QStringLiteral("信号质量低"), QStringLiteral("0.40")},
-        {QStringLiteral("info"), QStringLiteral("09:58:00"), QStringLiteral("101-1"), QStringLiteral("恢复正常"), QStringLiteral("82 bpm")}
-    };
+void HomePage::renderAlarmCards() {
+    clearAlertCards();
 
-    for (const auto &alert : alerts) {
+    if (m_activeAlarmsByKey.isEmpty()) {
+        auto *emptyHint = new QLabel(QStringLiteral("当前无活跃警报"), m_alertListContainer);
+        emptyHint->setObjectName("emptyHint");
+        emptyHint->setAlignment(Qt::AlignCenter);
+        m_alertListLayout->addWidget(emptyHint);
+        m_alertListLayout->addStretch();
+        m_bellLabel->setText(QStringLiteral("警报 0"));
+        return;
+    }
+
+    QVector<AlarmItem> items = m_activeAlarmsByKey.values();
+    std::sort(items.begin(), items.end(), [](const AlarmItem &lhs, const AlarmItem &rhs) {
+        return lhs.timestamp > rhs.timestamp;
+    });
+
+    for (const AlarmItem &alarm : items) {
+        AlertCard::Data data;
+        data.level = alarmLevelForType(alarm.type, alarm.alarmType);
+        data.title = QStringLiteral("%1 | %2")
+            .arg(bedDisplayCode(alarm.bedId), alarmTypeDisplayName(alarm.alarmType));
+        data.detail = QStringLiteral("%1 | %2")
+            .arg(util::formatIso8601ToLocalTime(alarm.timestamp, QStringLiteral("yyyy-MM-dd HH:mm:ss")),
+                 alarm.message);
+
         auto *card = new AlertCard(m_alertListContainer);
-        card->setData(alert);
+        card->setData(data);
         m_alertListLayout->addWidget(card);
         m_alertCards.append(card);
     }
+
     m_alertListLayout->addStretch();
-    m_bellLabel->setText(QStringLiteral("警报 %1").arg(alerts.size()));
+    m_bellLabel->setText(QStringLiteral("警报 %1").arg(items.size()));
+}
+
+void HomePage::clearActiveAlarms() {
+    m_activeAlarmsByKey.clear();
+    m_seenAlarmFingerprints.clear();
+    renderAlarmCards();
+}
+
+QString HomePage::buildAlarmKey(const QJsonObject &obj) const {
+    if (obj.contains(QStringLiteral("alarmEventId")) && !obj.value(QStringLiteral("alarmEventId")).isNull()) {
+        return QStringLiteral("id:%1").arg(static_cast<qlonglong>(obj.value(QStringLiteral("alarmEventId")).toDouble()));
+    }
+    const QString alarmType = obj.value(QStringLiteral("alarmType")).toString();
+    if (alarmType.isEmpty()) {
+        return {};
+    }
+
+    if (!obj.contains(QStringLiteral("bedId")) || obj.value(QStringLiteral("bedId")).isNull()) {
+        return {};
+    }
+    const qlonglong bedId = static_cast<qlonglong>(obj.value(QStringLiteral("bedId")).toDouble(-1));
+    if (bedId < 0) {
+        return {};
+    }
+    return QStringLiteral("fallback:%1:%2").arg(bedId).arg(alarmType);
+}
+
+QString HomePage::buildAlarmFingerprint(const QString &key, const QString &type, const QString &timestamp) const {
+    return QStringLiteral("%1|%2|%3").arg(key, type, timestamp);
+}
+
+QString HomePage::alarmLevelForType(const QString &type, const QString &alarmType) const {
+    if (type == QStringLiteral("alarm.resolve")) {
+        return QStringLiteral("info");
+    }
+    if (alarmType == QStringLiteral("LOW_SQI")) {
+        return QStringLiteral("warning");
+    }
+    return QStringLiteral("critical");
+}
+
+QString HomePage::alarmTypeDisplayName(const QString &alarmType) const {
+    if (alarmType == QStringLiteral("TACHYCARDIA")) {
+        return QStringLiteral("心动过速");
+    }
+    if (alarmType == QStringLiteral("BRADYCARDIA")) {
+        return QStringLiteral("心动过缓");
+    }
+    if (alarmType == QStringLiteral("LOW_SQI")) {
+        return QStringLiteral("信号质量差");
+    }
+    if (alarmType == QStringLiteral("DEVICE_OFFLINE")) {
+        return QStringLiteral("设备离线");
+    }
+    return alarmType;
+}
+
+QString HomePage::bedDisplayCode(long long bedId) const {
+    const auto it = m_bedDisplayById.constFind(bedId);
+    if (it != m_bedDisplayById.constEnd()) {
+        return it.value();
+    }
+    return QStringLiteral("%1床").arg(bedId);
 }
 
 
