@@ -428,6 +428,11 @@ void HomePage::handleBatchUpdate(const QJsonObject &obj) {
         m_currentWardVersion = toVersion;
     }
     applyRealtimeToVisibleBeds(changedBedIds);
+    if (m_currentWardVersion >= 0) {
+        setWsStatus(QStringLiteral("实时中 v%1").arg(m_currentWardVersion), QStringLiteral("up"));
+    } else {
+        setWsStatus(QStringLiteral("实时中"), QStringLiteral("up"));
+    }
 }
 
 void HomePage::clearAlertCards() {
