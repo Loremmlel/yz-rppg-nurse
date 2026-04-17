@@ -53,6 +53,7 @@ void AlertCard::applyLevelStyle(const QString &level) {
         setObjectName("alertItemInfo");
     }
 
+    // 动态切换 objectName 后手动刷新，确保 QSS 立即生效。
     style()->unpolish(this);
     style()->polish(this);
 }

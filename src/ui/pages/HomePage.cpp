@@ -166,6 +166,7 @@ void HomePage::onWardListReady(const QStringList &wardCodes) {
     // 保留当前选中项（如果仍然存在于新列表中）
     const auto previousCode = m_wardSelector->currentText();
 
+    // 更新下拉框时暂时屏蔽信号，避免 clear/addItems 过程中误触发 wardChanged。
     m_wardSelector->blockSignals(true);
     m_wardSelector->clear();
     m_wardSelector->addItems(wardCodes);
@@ -200,6 +201,7 @@ void HomePage::onRoomsReady(const QString &wardCode, const QVector<Room> &rooms)
 }
 
 void HomePage::renderBedCards(const QVector<Room> &rooms) {
+    // 先清空索引映射，再整体重建，避免旧 QWidget 指针悬挂。
     m_bedCardsById.clear();
     m_baseBedsById.clear();
     m_bedDisplayById.clear();
@@ -305,6 +307,7 @@ void HomePage::applyRealtimeToVisibleBeds(const QVector<long long> &changedBedId
 void HomePage::resizeEvent(QResizeEvent *event) {
     QWidget::resizeEvent(event);
 
+    // 网格列数依赖可视宽度，窗口变化时需要重新排布。
     if (!m_currentRooms.isEmpty() && m_monitorGrid) {
         renderBedCards(m_currentRooms);
     }
@@ -341,6 +344,7 @@ void HomePage::onWsTextMessage(const QString &message) {
         return;
     }
     if (type == QStringLiteral("snapshot")) {
+        // snapshot 为全量基线，优先级高于增量更新。
         handleSnapshot(obj);
         return;
     }
@@ -371,6 +375,7 @@ void HomePage::handleSnapshot(const QJsonObject &obj) {
         return;
     }
 
+    // 收到快照后以快照版本为准，重建实时缓存防止旧值残留。
     m_currentWardVersion = static_cast<qint64>(obj.value(QStringLiteral("version")).toDouble(-1));
     m_realtimeByBedId.clear();
 
@@ -400,6 +405,7 @@ void HomePage::handleBatchUpdate(const QJsonObject &obj) {
 
     const qint64 fromVersion = static_cast<qint64>(obj.value(QStringLiteral("fromVersion")).toDouble(-1));
     const qint64 toVersion = static_cast<qint64>(obj.value(QStringLiteral("toVersion")).toDouble(-1));
+    // 版本断档说明中间增量可能丢失，必须走重订阅+重拉快照恢复一致性。
     if (m_currentWardVersion >= 0 && fromVersion >= 0 && m_currentWardVersion + 1 != fromVersion) {
         setWsStatus(QStringLiteral("版本断档，正在重订阅"), QStringLiteral("error"));
         emit wardChanged(m_currentWardCode);

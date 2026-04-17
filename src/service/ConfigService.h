@@ -47,6 +47,9 @@ signals:
 private:
     explicit ConfigService(QObject *parent = nullptr);
 
+    /**
+     * @brief 从 INI 文件读取配置到内存快照。
+     */
     void load();
 
     AppConfig m_config;

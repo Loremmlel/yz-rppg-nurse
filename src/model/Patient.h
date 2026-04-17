@@ -12,6 +12,8 @@ struct Patient {
 
     /**
      * @brief 从 JSON 对象构造
+     * @param obj 服务端患者 JSON
+     * @return 解析后的 Patient
      */
     static Patient fromJson(const QJsonObject &obj) {
         Patient p;

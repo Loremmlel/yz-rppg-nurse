@@ -25,6 +25,9 @@ public:
      */
     void setData(const Bed &bed);
 
+    /**
+     * @brief 设置实时数据提示文案（如更新时间/无数据）。
+     */
     void setRealtimeHint(const QString &hintText);
 
 private:
@@ -34,6 +37,10 @@ private:
      * @brief 根据状态设置状态标签的动态属性，触发 QSS 样式变更
      */
     void applyStatusStyle(BedStatus status);
+
+    /**
+     * @brief 根据床位风险等级设置卡片 severity 动态属性。
+     */
     void applySeverityStyle(const Bed &bed);
 
     QLabel *m_locationLabel = nullptr;

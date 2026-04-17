@@ -54,6 +54,7 @@ void WebSocketClient::connectToServer() {
     }
 
     if (state != QAbstractSocket::UnconnectedState) {
+        // 连接状态异常时先强制中断，避免旧连接尾部状态影响新 open。
         m_socket->abort(); // 用 abort() 立即清理，不等待 close 握手
     }
 
@@ -85,6 +86,7 @@ void WebSocketClient::setWardSubscription(const QString &wardCode) {
     const QString previousWard = m_targetWardCode;
     m_targetWardCode = wardCode;
 
+    // 离线时仅记录目标病区，待 onConnected 自动补发 subscribe。
     if (!isConnected()) {
         return;
     }
@@ -92,6 +94,7 @@ void WebSocketClient::setWardSubscription(const QString &wardCode) {
     if (!previousWard.isEmpty()) {
         sendUnsubscribe(previousWard);
     }
+    // 重连成功后恢复订阅，保证页面上的病区与服务端订阅一致。
     if (!m_targetWardCode.isEmpty()) {
         sendSubscribe(m_targetWardCode);
     }

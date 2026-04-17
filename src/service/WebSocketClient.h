@@ -7,13 +7,24 @@
 #include "../model/AppConfig.h"
 
 /**
- * @brief 底层 WebSocket 客户端
+ * @brief 护士站 WebSocket 通信客户端
  *
- * 封装连接生命周期管理与断线自动重连，对上层屏蔽网络细节。
- * FrameUploadService 通过它推送图像帧，MetricsService 通过它接收指标 JSON。
+ * 封装连接生命周期、断线重连、病区订阅与 JSON 消息发送。
+ * 上层只需关注业务事件（连接状态/文本消息），无需处理底层 socket 状态机。
  *
- * 线程模型：应 moveToThread 到专属线程。外部通过 QueuedConnection
- * 调用 sendBinaryMessage/sendTextMessage，无需额外加锁。
+ * 线程模型：
+ * - 推荐通过 `moveToThread` 运行在专属线程
+ * - 外部跨线程调用槽函数时使用 `Qt::QueuedConnection`
+ * - 所有状态变量仅在对象线程读写，不额外引入锁
+ *
+ * 协议约定示例：
+ * @code
+ * {
+ *   "type": "subscribe",
+ *   "requestId": "req-12",
+ *   "wardCode": "WARD-A"
+ * }
+ * @endcode
  */
 class WebSocketClient : public QObject {
     Q_OBJECT
@@ -23,60 +34,95 @@ public:
 
     ~WebSocketClient() override;
 
+    /**
+     * @brief 当前是否处于已连接状态。
+     */
     [[nodiscard]] bool isConnected() const;
 
-public
-    slots:
-    /** 建立连接；若已连接则先断开再重连（幂等）。 */
-    
-
+public slots:
+    /**
+     * @brief 建立到服务端的连接。
+     *
+     * 幂等：若当前正在连接或已连接，则直接返回。
+     */
     void connectToServer();
 
-    /** 主动断开，不触发重连。 */
+    /**
+     * @brief 主动断开连接并停止自动重连。
+     */
     void disconnectFromServer();
 
+    /**
+     * @brief 发送文本消息。
+     * @param message 序列化后的文本帧（通常为 JSON）
+     */
     void sendTextMessage(const QString &message) const;
 
-    /** 更新当前病区订阅，连接后会自动发送 subscribe。 */
+    /**
+     * @brief 更新病区订阅目标。
+     * @param wardCode 目标病区编码
+     *
+     * 若当前已连接，会自动发送 `unsubscribe(old)` 与 `subscribe(new)`。
+     */
     void setWardSubscription(const QString &wardCode);
 
-    /** 可选应用层心跳。 */
+    /**
+     * @brief 发送应用层心跳（可选）。
+     * @param ts 毫秒时间戳
+     */
     void sendPing(qint64 ts);
 
-    /** 配置变更时更新目标地址并重连。 */
+    /**
+     * @brief 响应配置变化并在必要时重连。
+     */
     void onConfigChanged(const AppConfig &config);
 
-    signals:
-    
-
+signals:
+    /**
+     * @brief WebSocket 已连接。
+     */
     void connected();
 
+    /**
+     * @brief WebSocket 已断开。
+     */
     void disconnected();
 
-    /** 服务器推送的文本帧，通常是 JSON。 */
+    /**
+     * @brief 收到服务端文本帧。
+     */
     void textMessageReceived(const QString &message);
 
+    /**
+     * @brief 底层网络错误。
+     */
     void errorOccurred(const QString &errorString);
 
-private
-    slots:
-    
-
+private slots:
     void onConnected();
-
     void onDisconnected();
-
     void onTextMessageReceived(const QString &message);
-
     void onError(QAbstractSocket::SocketError error);
 
+    /**
+     * @brief 退避定时器触发时尝试重连。
+     */
     void attemptReconnect();
 
 private:
+    /** @brief 依据当前 host/port 构建 ws/wss 地址。 */
     [[nodiscard]] QUrl buildUrl() const;
+
+    /** @brief 发送 JSON 对象（内部统一序列化入口）。 */
     void sendJsonObject(const QJsonObject &obj) const;
+
+    /** @brief 生成单调递增 requestId（req-1, req-2...）。 */
     [[nodiscard]] QString nextRequestId();
+
+    /** @brief 发送 subscribe 消息。 */
     void sendSubscribe(const QString &wardCode);
+
+    /** @brief 发送 unsubscribe 消息。 */
     void sendUnsubscribe(const QString &wardCode);
 
     void logDropped(const QString &what) const; ///< 限速日志：未连接时丢弃消息

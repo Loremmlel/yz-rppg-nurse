@@ -109,7 +109,7 @@ void BedCard::setData(const Bed &bed) {
         m_patientGender->setText(QStringLiteral("--"));
     }
 
-    // rPPG 指标：-1 表示暂无数据
+    // rPPG 指标约定：负值表示后端尚未提供有效实时值。
     m_hrValue->setText(bed.hr >= 0
         ? QString::number(static_cast<int>(bed.hr))
         : QStringLiteral("--"));
@@ -131,7 +131,7 @@ void BedCard::applyStatusStyle(BedStatus status) {
     QString statusType;
     switch (status) {
         case BedStatus::Empty:       statusType = "empty"; break;
-        case BedStatus::Occupied:    statusType = "occupied"; break;
+        case BedStatus::Occupied:
         case BedStatus::Online:      statusType = "occupied"; break;
         case BedStatus::Maintaining: statusType = "maintaining"; break;
         case BedStatus::Reserved:    statusType = "reserved"; break;
@@ -150,7 +150,7 @@ void BedCard::applyStatusStyle(BedStatus status) {
         m_statusLabel->setObjectName("bedStatusUnknown");
     }
 
-    // 对象名变化后刷新样式
+    // QSS 对 objectName 有选择器依赖，更新后需强制刷新。
     m_statusLabel->style()->unpolish(m_statusLabel);
     m_statusLabel->style()->polish(m_statusLabel);
 }
@@ -160,6 +160,7 @@ void BedCard::applySeverityStyle(const Bed &bed) {
     if (bed.status == BedStatus::Empty) {
         severity = QStringLiteral("empty");
     } else if (bed.hr >= 110.0) {
+        // HR 阈值先走危急，便于一眼定位高风险床位。
         severity = QStringLiteral("critical");
     } else if (bed.sqi >= 0.0 && bed.sqi < 0.5) {
         severity = QStringLiteral("warning");

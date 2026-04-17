@@ -14,7 +14,9 @@ class ApiClient;
  *  - 通过 REST API 获取病区列表、指定病区的病房和床位数据
  *  - 异步请求，结果通过信号返回
  *
- * 依赖 ConfigService 获取服务器地址。
+ * REST 契约：
+ * - `GET /api/wards/list` -> wardCode 列表
+ * - `GET /api/wards/{wardCode}/rooms` -> Room 列表
  */
 class WardService : public QObject {
     Q_OBJECT

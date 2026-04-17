@@ -18,10 +18,13 @@ public:
     explicit SettingsPage(QWidget *parent = nullptr);
 
 private slots:
+    /** @brief 校验并保存当前输入配置。 */
     void onSaveClicked();
 
 private:
     void initUI();
+
+    /** @brief 将当前配置快照回填到表单控件。 */
     void loadCurrentConfig() const;
 
     QLineEdit   *m_hostEdit = nullptr;

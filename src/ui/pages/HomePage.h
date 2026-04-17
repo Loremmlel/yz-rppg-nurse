@@ -21,11 +21,18 @@ class QResizeEvent;
 /**
  * @brief 主页
  *
- * 职责：
- *  - 顶部状态栏：Logo / 病区切换 / 时钟 / 连接状态 / 警报提示
- *  - 主体区：左侧床位监视卡片网格 + 右侧警报面板
+ * 护士站核心页面，负责承载病区监视、实时生命体征展示与警报面板。
  *
- * 数据由 AppController 通过槽函数推入。
+ * 页面采用“静态基线 + 实时覆盖”模式：
+ * - 静态基线来自 REST 的 `Room/Bed` 数据
+ * - 实时覆盖来自 WS 的 `snapshot` / `vitals.batch_update`
+ *
+ * 消息流示例：
+ * @code
+ * HomePage::wardChanged("WARD-A")
+ *   -> WardService::fetchRooms("WARD-A")
+ *   -> WebSocketClient::setWardSubscription("WARD-A")
+ * @endcode
  */
 class HomePage : public QWidget {
     Q_OBJECT
@@ -52,8 +59,16 @@ public slots:
      */
     void onNetworkError(const QString &message);
 
+    /** @brief WS 连接建立后刷新顶部状态。 */
     void onWsConnected();
+
+    /** @brief WS 断开后刷新状态并清空当前病区警报。 */
     void onWsDisconnected();
+
+    /**
+     * @brief 处理服务端文本消息分发。
+     * @param message JSON 文本帧
+     */
     void onWsTextMessage(const QString &message);
 
 signals:
@@ -68,15 +83,45 @@ protected:
 private:
     void initUI();
     void updateClock();
+
+    /**
+     * @brief 设置 WS 状态文案与状态属性并刷新样式。
+     */
     void setWsStatus(const QString &text, const QString &state);
+
+    /**
+     * @brief 使用当前病房数据重建床位卡片网格。
+     */
     void renderBedCards(const QVector<Room> &rooms);
+
+    /** @brief 构建单张床位卡片并应用实时覆盖值。 */
     BedCard *buildBedCard(const QString &roomNo, const Bed &bed);
+
+    /**
+     * @brief 将实时缓存覆盖到基线床位对象。
+     */
     [[nodiscard]] Bed mergeRealtime(const Bed &baseBed) const;
+
+    /**
+     * @brief 仅刷新可见且受影响的床位卡片。
+     */
     void applyRealtimeToVisibleBeds(const QVector<long long> &changedBedIds) const;
+
+    /** @brief 处理全量快照并重建实时缓存版本。 */
     void handleSnapshot(const QJsonObject &obj);
+
+    /**
+     * @brief 处理增量批更新并校验版本连续性。
+     *
+     * 当检测到版本断档时会重新触发 `wardChanged` 以走重订阅与重拉链路。
+     */
     void handleBatchUpdate(const QJsonObject &obj);
+
+    /** @brief 基于 `AlarmStateStore` 当前状态渲染警报面板。 */
     void renderAlarmCards();
     void clearAlertCards();
+
+    /** @brief 清空警报状态并刷新 UI。 */
     void resetAlarmState();
 
     QComboBox *m_wardSelector = nullptr;

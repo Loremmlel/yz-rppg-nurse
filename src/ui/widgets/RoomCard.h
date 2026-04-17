@@ -24,6 +24,7 @@ public:
     void setData(const Room &room);
 
 private:
+    /** @brief 初始化病房卡片布局。 */
     void initUI();
 
     QLabel              *m_titleLabel    = nullptr;

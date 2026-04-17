@@ -15,12 +15,15 @@ struct Ward {
 
     /**
      * @brief 从 JSON 对象构造
+     * @param obj 服务端病区 JSON
+     * @return 解析后的 Ward
      */
     static Ward fromJson(const QJsonObject &obj) {
         Ward w;
         w.wardCode = obj.value("wardCode").toString();
 
         const auto roomsArr = obj.value("rooms").toArray();
+        // 预分配容量可减少 append 时的扩容开销。
         w.rooms.reserve(roomsArr.size());
         for (const auto &val : roomsArr) {
             w.rooms.append(Room::fromJson(val.toObject()));

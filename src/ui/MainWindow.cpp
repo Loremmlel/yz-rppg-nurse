@@ -19,7 +19,7 @@ void MainWindow::initUI() {
     rootLayout->setContentsMargins(0, 0, 0, 0);
     rootLayout->setSpacing(0);
 
-    // ——— 页面堆叠区域（先创建，供导航栏连接） ———
+    // 导航栏点击会直接驱动 setCurrentIndex，因此页面栈需先完成创建。
     m_stackedWidget = new QStackedWidget(centralWidget);
 
     m_homePage     = new HomePage(m_stackedWidget);

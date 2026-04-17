@@ -37,6 +37,7 @@ void ConfigService::saveConfig(const AppConfig &newConfig) {
     m_settings->endGroup();
     m_settings->sync();
 
+    // 持久化完成后再广播，保证订阅者读取到的一定是已落盘配置。
     emit configChanged(m_config);
 }
 

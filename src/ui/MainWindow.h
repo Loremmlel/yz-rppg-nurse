@@ -32,7 +32,10 @@ public:
     [[nodiscard]] SettingsPage *settingsPage() const { return m_settingsPage; }
 
 private:
+    /** @brief 创建主窗口根布局并挂载页面栈。 */
     void initUI();
+
+    /** @brief 构建顶部导航栏并绑定页面切换逻辑。 */
     void setupNavBar();
 
     /**

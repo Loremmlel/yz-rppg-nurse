@@ -13,6 +13,7 @@ ApiClient::ApiClient(QObject *parent)
     , m_nam(new QNetworkAccessManager(this)) {
     onConfigChanged();
 
+    // 监听配置变化并刷新 Base URL，避免页面层感知网络地址更新细节。
     connect(ConfigService::instance(), &ConfigService::configChanged,
             this, [this](const AppConfig &) {
                 onConfigChanged();
@@ -26,7 +27,7 @@ ApiClient *ApiClient::instance() {
 
 QUrl ApiClient::buildUrl(const QString &path) const {
     const auto normalizedPath = path.startsWith('/') ? path : QStringLiteral("/") + path;
-    return QUrl(m_baseUrl + normalizedPath);
+    return {m_baseUrl + normalizedPath};
 }
 
 void ApiClient::getJson(const QString &path,
@@ -36,6 +37,7 @@ void ApiClient::getJson(const QString &path,
     auto *reply = m_nam->get(QNetworkRequest(url));
 
     connect(reply, &QNetworkReply::finished, this, [reply, onSuccess, onError]() {
+        // finished 后统一 deleteLater，避免同步删除触发重入问题。
         reply->deleteLater();
 
         if (reply->error() != QNetworkReply::NoError) {
@@ -63,6 +65,7 @@ void ApiClient::postJson(const QString &path,
     auto *reply = m_nam->post(request, QJsonDocument(body).toJson(QJsonDocument::Compact));
 
     connect(reply, &QNetworkReply::finished, this, [reply, onSuccess, onError]() {
+        // 与 GET 保持一致的生命周期策略，减少回调路径差异。
         reply->deleteLater();
 
         if (reply->error() != QNetworkReply::NoError) {

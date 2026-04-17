@@ -40,7 +40,7 @@ void RoomCard::setData(const Room &room) {
     m_bedCountLabel->setText(
         QStringLiteral("%1 张床位").arg(room.beds.size()));
 
-    // 先清除旧的 BedCard
+    // Room 数据以全量刷新为主，先清理旧卡片可避免增删床位后的布局残留。
     for (auto *card : m_bedCards) {
         m_bedLayout->removeWidget(card);
         card->deleteLater();

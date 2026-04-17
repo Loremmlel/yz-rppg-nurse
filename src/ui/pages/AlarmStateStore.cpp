@@ -4,6 +4,16 @@
 
 #include "../../util/TimeFormatUtil.h"
 
+namespace {
+
+QString buildAlarmFingerprint(const QString &key,
+                              const QString &type,
+                              const QString &timestamp) {
+    return QStringLiteral("%1|%2|%3").arg(key, type, timestamp);
+}
+
+} // namespace
+
 void AlarmStateStore::setCurrentWard(const QString &wardCode) {
     if (m_currentWardCode == wardCode) {
         return;
@@ -18,6 +28,7 @@ void AlarmStateStore::setBedDisplayMap(const QHash<long long, QString> &bedDispl
 
 bool AlarmStateStore::ingestEvent(const QJsonObject &obj) {
     const QString wardCode = obj.value(QStringLiteral("wardCode")).toString();
+    // 仅消费当前病区事件，避免跨病区消息污染当前面板。
     if (wardCode != m_currentWardCode || wardCode.isEmpty()) {
         return false;
     }
@@ -34,6 +45,7 @@ bool AlarmStateStore::ingestEvent(const QJsonObject &obj) {
     }
 
     const QString fingerprint = buildAlarmFingerprint(key, type, timestamp);
+    // 同一 key/type/timestamp 的重复投递直接忽略，保证 UI 不闪烁。
     if (m_seenAlarmFingerprints.contains(fingerprint)) {
         return false;
     }
@@ -61,12 +73,13 @@ void AlarmStateStore::clear() {
     m_seenAlarmFingerprints.clear();
 }
 
-int AlarmStateStore::activeCount() const {
+qsizetype AlarmStateStore::activeCount() const {
     return m_activeAlarmsByKey.size();
 }
 
 QVector<AlarmDisplayItem> AlarmStateStore::buildDisplayItems() const {
     QVector<AlarmItem> alarms = m_activeAlarmsByKey.values();
+    // 新事件优先显示在顶部，便于值班人员第一时间看到最近告警。
     std::sort(alarms.begin(), alarms.end(), [](const AlarmItem &lhs, const AlarmItem &rhs) {
         return lhs.timestamp > rhs.timestamp;
     });
@@ -87,8 +100,9 @@ QVector<AlarmDisplayItem> AlarmStateStore::buildDisplayItems() const {
     return items;
 }
 
-QString AlarmStateStore::buildAlarmKey(const QJsonObject &obj) const {
+QString AlarmStateStore::buildAlarmKey(const QJsonObject &obj) {
     if (obj.contains(QStringLiteral("alarmEventId")) && !obj.value(QStringLiteral("alarmEventId")).isNull()) {
+        // 服务端提供全局事件 ID 时优先使用，解决同床同类型告警覆盖问题。
         return QStringLiteral("id:%1")
             .arg(static_cast<qlonglong>(obj.value(QStringLiteral("alarmEventId")).toDouble()));
     }
@@ -110,13 +124,7 @@ QString AlarmStateStore::buildAlarmKey(const QJsonObject &obj) const {
     return QStringLiteral("fallback:%1:%2").arg(bedId).arg(alarmType);
 }
 
-QString AlarmStateStore::buildAlarmFingerprint(const QString &key,
-                                               const QString &type,
-                                               const QString &timestamp) const {
-    return QStringLiteral("%1|%2|%3").arg(key, type, timestamp);
-}
-
-QString AlarmStateStore::alarmLevelForType(const QString &type, const QString &alarmType) const {
+QString AlarmStateStore::alarmLevelForType(const QString &type, const QString &alarmType) {
     if (type == QStringLiteral("alarm.resolve")) {
         return QStringLiteral("info");
     }
@@ -126,7 +134,7 @@ QString AlarmStateStore::alarmLevelForType(const QString &type, const QString &a
     return QStringLiteral("critical");
 }
 
-QString AlarmStateStore::alarmTypeDisplayName(const QString &alarmType) const {
+QString AlarmStateStore::alarmTypeDisplayName(const QString &alarmType) {
     if (alarmType == QStringLiteral("TACHYCARDIA")) {
         return QStringLiteral("心动过速");
     }

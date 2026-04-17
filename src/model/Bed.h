@@ -19,6 +19,8 @@ enum class BedStatus {
 
 /**
  * @brief 将服务端字符串转为枚举
+ *
+ * 说明：保留 Unknown 分支，兼容后端新增状态值时的前向兼容。
  */
 inline BedStatus bedStatusFromString(const QString &s) {
     if (s == "EMPTY")       return BedStatus::Empty;
@@ -63,9 +65,12 @@ struct Bed {
 
     /**
      * @brief 从 JSON 对象构造
+     *
+     * 指标字段缺失或为 null 时，统一回退到 -1，表示暂无可用数据。
      */
     static Bed fromJson(const QJsonObject &obj) {
         Bed b;
+        // 统一处理“字段缺失/null”的情况，避免每个指标重复写判空逻辑。
         const auto readMetricOrDefault = [&obj](const char *key, double fallback) {
             if (!obj.contains(key) || obj.value(key).isNull()) {
                 return fallback;

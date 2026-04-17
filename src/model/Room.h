@@ -1,6 +1,5 @@
 #pragma once
 #include <QString>
-#include <QVector>
 #include <QJsonObject>
 #include <QJsonArray>
 
@@ -15,12 +14,15 @@ struct Room {
 
     /**
      * @brief 从 JSON 对象构造
+     * @param obj 服务端病房 JSON
+     * @return 解析后的 Room
      */
     static Room fromJson(const QJsonObject &obj) {
         Room r;
         r.roomNo = obj.value("roomNo").toString();
 
         const auto bedsArr = obj.value("beds").toArray();
+        // 预分配容量可减少 append 时的扩容开销。
         r.beds.reserve(bedsArr.size());
         for (const auto &val : bedsArr) {
             r.beds.append(Bed::fromJson(val.toObject()));

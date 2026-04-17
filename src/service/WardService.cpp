@@ -14,6 +14,7 @@ void WardService::fetchWardList() {
         QStringLiteral("/api/wards/list"),
         [this](const QJsonDocument &doc) {
         QStringList codes;
+        // 列表接口只关心 wardCode，按轻量模型解析可降低耦合。
         for (const auto &val : doc.array()) {
             // 每个元素是 WardBriefDto { wardCode }
             codes.append(val.toObject().value("wardCode").toString());
@@ -36,6 +37,7 @@ void WardService::fetchRooms(const QString &wardCode) {
         emit roomsReady(wardCode, rooms);
     },
         [this, wardCode](const QString &errorMessage) {
+            // 保留 wardCode，便于 UI 在错误提示中定位失败病区。
             emit networkError(QStringLiteral("获取病房数据失败 [%1]: %2")
                                   .arg(wardCode, errorMessage));
         });

@@ -20,6 +20,7 @@ void AppController::start() {
 }
 
 void AppController::init() {
+    // 网络客户端运行在独立线程，避免主线程 UI 卡顿。
     m_wsClient->moveToThread(m_wsThread.get());
 
     auto *home = m_mainWindow->homePage();
@@ -38,7 +39,7 @@ void AppController::init() {
     connect(home, &HomePage::wardChanged,
             m_wardService.get(), &WardService::fetchRooms);
 
-    // HomePage → WebSocketClient：切换病区即更新订阅
+    // HomePage 与 WebSocketClient 跨线程通信，必须使用 QueuedConnection。
     connect(home, &HomePage::wardChanged,
             m_wsClient.get(), &WebSocketClient::setWardSubscription,
             Qt::QueuedConnection);
@@ -57,6 +58,7 @@ void AppController::init() {
             home, &HomePage::onNetworkError,
             Qt::QueuedConnection);
 
+    // 先启动线程，再投递 connectToServer，确保槽函数在目标线程执行。
     m_wsThread->start();
     QMetaObject::invokeMethod(m_wsClient.get(), &WebSocketClient::connectToServer,
                               Qt::QueuedConnection);
@@ -70,6 +72,7 @@ void AppController::shutdownWebSocket() {
         return;
     }
 
+    // 先让 socket 在其所属线程内走断连流程，再停线程，避免竞态。
     QMetaObject::invokeMethod(m_wsClient.get(), &WebSocketClient::disconnectFromServer,
                               Qt::QueuedConnection);
     m_wsThread->quit();

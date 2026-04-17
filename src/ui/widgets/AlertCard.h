@@ -26,6 +26,10 @@ public:
 
 private:
     void initUI();
+
+    /**
+     * @brief 根据警报级别设置动态样式。
+     */
     void applyLevelStyle(const QString &level);
 
     QLabel *m_levelLabel = nullptr;

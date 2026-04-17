@@ -38,6 +38,7 @@ public:
         QString combined;
         for (const auto &path : qrcPaths) {
             combined += load(path);
+            // 保留文件边界换行，避免两个选择器首尾拼接成非法语法。
             combined += QChar('\n');
         }
         return combined;
